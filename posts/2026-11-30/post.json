@@ -1,0 +1,19 @@
+{
+  "legende": "Une première sur La Rochelle Travail 🎉\n\nAPEF La Rochelle est la première entreprise à indiquer elle-même sur le site qu'elle recrute. Merci à elle !\n\n🧹 Le poste : aide ménager / aide ménagère H/F, dans les services à la personne.\n📍 Agence à Nieul-sur-Mer.\n✨ Les débutants motivés sont les bienvenus : une première expérience dans le ménage est appréciée, sans être obligatoire.\n🤝 Accompagnement à l'arrivée, planning adapté dans la mesure du possible à vos disponibilités, secteur d'intervention défini.\n✉️ Pour candidater : CV par mail à larochelle@apef.fr. L'entreprise s'engage à répondre à toutes les candidatures.\n\nToute la fiche est sur le site, lien dans la bio → Entreprises.\n\nVous recrutez autour de La Rochelle ? Déposer une offre est gratuit, et vous pouvez mettre à jour la fiche de votre entreprise : postes recherchés, façon de candidater, contact. Sans abonnement, sans publicité.\n\nVous connaissez quelqu'un qui cherche du travail dans le coin ? Envoyez-lui ce post.\n\n#LaRochelle #EmploiLaRochelle #CharenteMaritime #NieulSurMer #ServicesALaPersonne #AideMenagere #Recrutement",
+  "textes_alternatifs": [
+    "Couverture : une première, APEF La Rochelle recrute sur La Rochelle Travail.",
+    "Le poste : aide ménager ou aide ménagère H/F à Nieul-sur-Mer, missions d'entretien du domicile et du linge.",
+    "Le profil : sérieux, autonome, sens du service ; débutants motivés bienvenus. Accompagnement à l'arrivée et planning adapté.",
+    "Comment candidater : CV par mail à larochelle@apef.fr, l'entreprise répond à toutes les candidatures.",
+    "Pour les employeurs : déposer une offre et mettre à jour sa fiche est gratuit sur la-rochelle-travail.fr.",
+    "Dernière image : envoyez ce post à quelqu'un qui cherche du travail."
+  ],
+  "images": [
+    {"type": "couverture", "classe": "marine", "sur": "Une première", "titre": "APEF La Rochelle recrute sur le *site*.", "texte": "La première entreprise à l'annoncer elle-même."},
+    {"type": "texte", "sur": "Le poste", "titre": "Aide ménager / aide *ménagère* H/F", "paragraphes": ["Services à la personne, agence à Nieul-sur-Mer.", "Entretien du domicile, repassage et linge, dans le respect des habitudes de chaque client."], "encadre": {"titre": "L'entreprise", "texte": "Apef SAP La Rochelle · aide à domicile · 20 à 49 salariés."}},
+    {"type": "texte", "sur": "Le profil", "titre": "Débutants motivés *bienvenus*.", "paragraphes": ["Sérieux, autonome, sens du service et bon relationnel.", "Une première expérience dans le ménage est appréciée, pas obligatoire."], "encadre": {"titre": "Côté APEF", "texte": "Accompagnement à l'arrivée, planning adapté si possible, secteur défini."}},
+    {"type": "texte", "sur": "Candidater", "titre": "Un CV par *mail*, c'est tout.", "paragraphes": ["Envoyez votre CV à larochelle@apef.fr.", "L'entreprise s'engage à répondre à toutes les candidatures."], "encadre": {"titre": "Sur le site", "texte": "Toute la fiche : lien dans la bio, rubrique Entreprises."}},
+    {"type": "texte", "sur": "Vous recrutez ?", "titre": "Votre annonce, *gratuitement*.", "paragraphes": ["Déposez une offre d'emploi sur La Rochelle Travail : c'est gratuit.", "Mettez à jour la fiche de votre entreprise : postes recherchés, façon de candidater, contact."], "encadre": {"titre": "Sans engagement", "texte": "Pas d'abonnement, pas de publicité. Rubrique « Vous recrutez ? »."}},
+    {"type": "fin", "classe": "rouille", "sur": "Gratuit · sans inscription", "titre": "Les entreprises qui *recrutent*.", "texte": "Tout l'annuaire sur la-rochelle-travail.fr.", "appel": "Envoyez ce post à quelqu'un qui cherche du travail."}
+  ]
+}
