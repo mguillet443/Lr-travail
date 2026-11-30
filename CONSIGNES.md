@@ -28,6 +28,33 @@ personnes sans réseau), et un peu les employeurs locaux.
 
 Regarde les 6 derniers sujets de `historique.json` pour varier.
 
+### Priorité : les offres déposées directement par une entreprise
+
+Ces offres ont un numéro qui commence par `LRT-` (page `https://la-rochelle-travail.fr/offres/LRT-…`).
+Ignore toujours `LRT-C5318AB0` (offre interne de bénévolat, pas une entreprise).
+
+1. **Repérage** : récupère la liste des offres du site,
+   `for p in 1 2 3 4 5 6 7 8 9 10; do curl -sf "https://la-rochelle-travail.fr/offres?p=$p"; done | grep -o '/offres/LRT-[A-Z0-9]*' | sort -u`.
+   Pour chaque numéro `LRT-` qui n'est **ni** dans `/tmp/donnees.json` **ni** dans le champ `offre` d'une
+   entrée de `historique.json` : ne publie rien dessus (la donnée n'est pas encore validée), mais mets-le
+   **tout en haut du compte rendu**, sous le titre « Offre entreprise à ajouter dans instagram.json », avec
+   le lien complet de la page. Mathis l'ajoutera lui-même au JSON. Envoie-lui aussi une notification :
+   charge l'outil avec ToolSearch (« select:PushNotification ») et envoie « Nouvelle offre entreprise à
+   ajouter dans instagram.json : <lien> ». Si l'outil n'existe pas, le compte rendu suffit.
+2. **Publication** : si `/tmp/donnees.json` contient une offre dont la `page` contient `/offres/LRT-` (hors
+   `LRT-C5318AB0`) et qui n'est dans le champ `offre` d'aucune entrée de `historique.json`, **c'est le sujet
+   du jour**, quel que soit le jour, avant toutes les règles ci-dessous. Une seule offre par post (la plus
+   récente ; les autres attendront le post suivant).
+   - Carrousel dédié de 4 ou 5 images : couverture (« Une entreprise recrute sur La Rochelle Travail »),
+     l'offre (intitulé, entreprise, ville, contrat et les autres champs présents dans les données, rien
+     d'inventé), comment postuler (« tous les détails sur la page de l'offre, lien en bio → Offres »), puis
+     une image pour les employeurs : déposer une offre est gratuit (`la-rochelle-travail.fr/offres/deposer`),
+     et la dernière image `fin`.
+   - Si aucune entrée de `historique.json` n'a de champ `offre`, c'est **la toute première entreprise** à
+     publier sur le site : dis-le fièrement (couverture et légende), et remercie l'entreprise par son nom
+     (sans identifier de compte).
+   - Dans l'entrée ajoutée à `historique.json`, ajoute `"offre": "LRT-…"`.
+
 - **Mardi** : l'**agenda** des 7 à 10 prochains jours, si au moins 3 événements utiles s'y trouvent
   (job datings, rencontres de recruteurs, forums, réunions de recrutement : privilégie ceux où l'on rencontre
   un employeur). Sinon, les **offres récentes**.
@@ -85,5 +112,7 @@ Si le script dit qu'un texte est trop long, raccourcis-le et recommence.
 
 ## 5. Compte rendu
 
+Commence par l'éventuelle « Offre entreprise à ajouter dans instagram.json » (voir partie 2), même si
+rien n'a été publié (garde-fou des 24 heures, erreur…) : fais ce repérage avant de t'arrêter.
 Termine par : le sujet choisi, le nombre d'images, la légende publiée, les identifiants du post et de la
 story, et tout problème rencontré.
