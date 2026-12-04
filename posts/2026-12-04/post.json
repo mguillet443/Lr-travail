@@ -1,0 +1,32 @@
+{
+  "legende": "Les métiers qui recrutent autour de La Rochelle en 2026 🔎\n\nD'après l'enquête Besoins en main-d'œuvre de France Travail (bassin de La Rochelle), voici les métiers qui comptent le plus de projets de recrutement :\n\n1. Serveurs de cafés restaurants : 1 043 projets\n2. Aides de cuisine et employés polyvalents de la restauration : 662 projets\n3. Agents d'entretien de locaux : 625 projets\n4. Employés de libre service : 576 projets\n5. Employés de l'hôtellerie : 558 projets\n\nCertains sont jugés difficiles à pourvoir : agents de service hospitaliers (83 % des projets), personnels de ménage chez des particuliers (78 %), cuisiniers (75 %), aides-soignants (65 %).\n\nCôté saisonnier : caissiers (93 % des projets), employés de l'hôtellerie (85 %), serveurs (84 %).\n\nCes chiffres sont des projets de recrutement, pas des offres garanties. Les offres du moment sont sur le site. Tout est gratuit, sans inscription : le lien est dans la bio.\n\nVous connaissez quelqu'un qui cherche du travail dans le coin ? Envoyez-lui ce post.\n\n#LaRochelle #EmploiLaRochelle #CharenteMaritime #MetiersQuiRecrutent #Recrutement #RechercheDEmploi",
+  "textes_alternatifs": [
+    "Couverture : Les métiers qui recrutent autour de La Rochelle en 2026.",
+    "Les 5 métiers avec le plus de projets de recrutement : serveurs, aides de cuisine, agents d'entretien, employés de libre service, employés de l'hôtellerie.",
+    "Les métiers les plus difficiles à pourvoir : agents de service hospitaliers, ménage chez des particuliers, cuisiniers, aides-soignants.",
+    "Les métiers les plus saisonniers : caissiers, employés de l'hôtellerie, serveurs.",
+    "Fin : tout est gratuit et sans inscription sur la-rochelle-travail.fr, envoyez ce post à quelqu'un qui cherche du travail."
+  ],
+  "images": [
+    {"type": "couverture", "classe": "marine", "sur": "Métiers qui recrutent", "titre": "Les métiers qui *recrutent* à La Rochelle.", "texte": "Enquête France Travail 2026, bassin de La Rochelle."},
+    {"type": "liste", "sur": "Le plus de projets", "titre": "Où l'on recrute le *plus*.", "elements": [
+      {"num": "1", "titre": "Serveurs de cafés restaurants", "detail": "1 043 projets de recrutement"},
+      {"num": "2", "titre": "Aides de cuisine, employés polyvalents", "detail": "662 projets de recrutement"},
+      {"num": "3", "titre": "Agents d'entretien de locaux", "detail": "625 projets de recrutement"},
+      {"num": "4", "titre": "Employés de libre service", "detail": "576 projets de recrutement"},
+      {"num": "5", "titre": "Employés de l'hôtellerie", "detail": "558 projets de recrutement"}
+    ]},
+    {"type": "liste", "sur": "Difficiles à pourvoir", "titre": "Les employeurs *cherchent* du monde.", "elements": [
+      {"num": "1", "titre": "Agents de service hospitaliers", "detail": "83 % des projets jugés difficiles"},
+      {"num": "2", "titre": "Ménage chez des particuliers", "detail": "78 % des projets jugés difficiles"},
+      {"num": "3", "titre": "Cuisiniers", "detail": "75 % des projets jugés difficiles"},
+      {"num": "4", "titre": "Aides-soignants", "detail": "65 % des projets jugés difficiles"}
+    ]},
+    {"type": "liste", "sur": "Saisonniers", "titre": "Le travail de *saison*.", "elements": [
+      {"num": "1", "titre": "Caissiers", "detail": "93 % des projets sont saisonniers"},
+      {"num": "2", "titre": "Employés de l'hôtellerie", "detail": "85 % des projets sont saisonniers"},
+      {"num": "3", "titre": "Serveurs de cafés restaurants", "detail": "84 % des projets sont saisonniers"}
+    ]},
+    {"type": "fin", "classe": "rouille", "sur": "Gratuit · sans inscription", "titre": "Les offres du moment sur le *site*.", "texte": "Ce sont des projets de recrutement, pas des offres garanties. Retrouvez les offres sur la-rochelle-travail.fr.", "appel": "Envoyez ce post à quelqu'un qui cherche du travail."}
+  ]
+}
