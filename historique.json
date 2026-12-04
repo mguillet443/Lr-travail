@@ -1,5 +1,37 @@
 [
-  {"date": "2026-11-25", "sujet": "agenda : 6 rendez-vous de recrutement du 26 novembre au 3 décembre", "dossier": "posts/2026-11-25", "media_id": "18361529800173927", "story_id": "17997142959055337", "images": 5, "note": "Publié à la main, hors routine ; images hébergées sur la-rochelle-travail.fr/instagram/2026-11-25/"},
-  {"date": "2026-11-27", "sujet": "conseil : réussir une candidature spontanée", "dossier": "posts/2026-11-27", "media_id": "18116322499896396", "story_id": "18119052796827774", "images": 5},
-  {"date": "2026-11-30", "sujet": "exceptionnel : APEF La Rochelle, première entreprise à indiquer elle-même qu'elle recrute (aide ménager/ménagère, Nieul-sur-Mer) + dépôt d'offre gratuit pour les employeurs", "dossier": "posts/2026-11-30", "media_id": "18131823866483765", "story_id": "18242984749319503", "images": 6, "entreprise": "https://la-rochelle-travail.fr/entreprises/5486", "note": "Publié à la main, hors routine"}
+ {
+  "date": "2026-11-25",
+  "sujet": "agenda : 6 rendez-vous de recrutement du 26 novembre au 3 décembre",
+  "dossier": "posts/2026-11-25",
+  "media_id": "18361529800173927",
+  "story_id": "17997142959055337",
+  "images": 5,
+  "note": "Publié à la main, hors routine ; images hébergées sur la-rochelle-travail.fr/instagram/2026-11-25/"
+ },
+ {
+  "date": "2026-11-27",
+  "sujet": "conseil : réussir une candidature spontanée",
+  "dossier": "posts/2026-11-27",
+  "media_id": "18116322499896396",
+  "story_id": "18119052796827774",
+  "images": 5
+ },
+ {
+  "date": "2026-11-30",
+  "sujet": "exceptionnel : APEF La Rochelle, première entreprise à indiquer elle-même qu'elle recrute (aide ménager/ménagère, Nieul-sur-Mer) + dépôt d'offre gratuit pour les employeurs",
+  "dossier": "posts/2026-11-30",
+  "media_id": "18131823866483765",
+  "story_id": "18242984749319503",
+  "images": 6,
+  "entreprise": "https://la-rochelle-travail.fr/entreprises/5486",
+  "note": "Publié à la main, hors routine"
+ },
+ {
+  "date": "2026-12-04",
+  "sujet": "métiers qui recrutent : serveurs, cuisine, entretien, difficiles à pourvoir, saisonniers",
+  "dossier": "posts/2026-12-04",
+  "media_id": "18291255751290899",
+  "story_id": "17946042579401989",
+  "images": 5
+ }
 ]
