@@ -1,0 +1,21 @@
+{
+  "legende": "Une entreprise recrute sur La Rochelle Travail 📣\n\nTechnipro Solutions a déposé elle-même une offre sur le site. Merci à elle !\n\n🛠️ Le poste : technicien anti-nuisibles (H/F)\n🏢 Entreprise : Technipro Solutions\n📍 Ville : Aytré\n📄 Contrat : CDD de 6 mois, à mi-temps\n\nPour postuler, tous les détails sont sur la page de l'offre : lien dans la bio → Offres.\n\nVous recrutez autour de La Rochelle ? Déposer une offre est gratuit, sans abonnement et sans publicité : la-rochelle-travail.fr/offres/deposer\n\nLa Rochelle Travail est gratuit, bénévole et sans inscription.\n\nVous connaissez quelqu'un qui cherche du travail dans le coin ? Envoyez-lui ce post.\n\n#LaRochelle #EmploiLaRochelle #CharenteMaritime #Aytre #Recrutement #OffreEmploi #CDD",
+  "textes_alternatifs": [
+    "Couverture : une entreprise recrute sur La Rochelle Travail.",
+    "L'offre : technicien anti-nuisibles H/F chez Technipro Solutions, à Aytré, CDD de 6 mois à mi-temps.",
+    "Comment postuler : tous les détails sur la page de l'offre, lien en bio, rubrique Offres.",
+    "Pour les employeurs : déposer une offre est gratuit sur la-rochelle-travail.fr.",
+    "Dernière image : envoyez ce post à quelqu'un qui cherche du travail."
+  ],
+  "images": [
+    {"type": "couverture", "classe": "marine", "sur": "Offre d'entreprise", "titre": "Une entreprise *recrute* sur La Rochelle Travail.", "texte": "Technipro Solutions a déposé son offre elle-même."},
+    {"type": "liste", "sur": "L'offre", "titre": "Technicien anti-*nuisibles* H/F", "elements": [
+      {"jour": "", "num": "1", "titre": "Entreprise", "detail": "Technipro Solutions"},
+      {"jour": "", "num": "2", "titre": "Ville", "detail": "Aytré"},
+      {"jour": "", "num": "3", "titre": "Contrat", "detail": "CDD de 6 mois, à mi-temps"}
+    ]},
+    {"type": "texte", "sur": "Postuler", "titre": "Tous les détails sur la *page* de l'offre.", "paragraphes": ["Lien en bio, puis rubrique Offres."], "encadre": {"titre": "Gratuit", "texte": "Sans inscription et sans publicité."}},
+    {"type": "texte", "sur": "Vous recrutez ?", "titre": "Votre annonce, *gratuitement*.", "paragraphes": ["Déposer une offre sur La Rochelle Travail est gratuit.", "la-rochelle-travail.fr/offres/deposer"], "encadre": {"titre": "Sans engagement", "texte": "Pas d'abonnement, pas de publicité."}},
+    {"type": "fin", "classe": "rouille", "sur": "Gratuit · sans inscription", "titre": "Les offres près de *chez vous*.", "texte": "Tout est sur la-rochelle-travail.fr.", "appel": "Envoyez ce post à quelqu'un qui cherche du travail."}
+  ]
+}
