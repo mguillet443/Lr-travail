@@ -1,0 +1,85 @@
+{
+  "legende": "Un entretien se prépare comme un match : on ne connaît pas toutes les questions, mais on sait d'avance la plupart d'entre elles. 🎯\n\nL'essentiel en 4 idées :\n1️⃣ Avant : renseignez-vous sur l'entreprise et le poste, et repérez le trajet la veille (prévoyez dix minutes d'avance).\n2️⃣ « Parlez-moi de vous » : préparez une réponse de deux minutes. Qui vous êtes, deux ou trois expériences utiles, pourquoi ce poste.\n3️⃣ Les questions classiques : pourquoi nous, vos qualités, vos disponibilités. Restez factuel et positif, ne critiquez jamais un ancien employeur.\n4️⃣ À la fin, posez vos questions : « À quoi ressemble une journée type ? » Puis envoyez un mail de remerciement de deux lignes.\n\nLe conseil complet est sur la-rochelle-travail.fr (lien en bio → Conseils).\n\nLa Rochelle Travail est gratuit, bénévole, sans publicité et sans inscription. Envoyez ce post à quelqu'un qui prépare un entretien.\n\n#LaRochelle #EmploiLaRochelle #CharenteMaritime #Entretien #ConseilsEmploi #RechercheEmploi #Recrutement",
+  "textes_alternatifs": [
+    "Couverture : Préparer un entretien d'embauche, sans stress",
+    "Avant l'entretien : se renseigner sur l'entreprise, le poste et le trajet",
+    "Parler de soi en deux minutes, en trois temps",
+    "Les questions classiques et les questions à poser à la fin",
+    "Appel à partager : tout est gratuit sur la-rochelle-travail.fr"
+  ],
+  "images": [
+    {
+      "type": "couverture",
+      "classe": "marine",
+      "sur": "Le conseil",
+      "titre": "Préparer un *entretien* d'embauche.",
+      "texte": "Vous connaissez d'avance la plupart des questions."
+    },
+    {
+      "type": "liste",
+      "sur": "Avant l'entretien",
+      "titre": "Se *renseigner* d'abord.",
+      "elements": [
+        {
+          "titre": "L'entreprise",
+          "detail": "Activité, clients, taille, actualité",
+          "num": "1"
+        },
+        {
+          "titre": "Le poste",
+          "detail": "Un exemple de votre parcours par exigence",
+          "num": "2"
+        },
+        {
+          "titre": "Le trajet",
+          "detail": "Repéré la veille, dix minutes d'avance",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "type": "texte",
+      "sur": "Se présenter",
+      "titre": "Deux minutes, trois *temps*.",
+      "paragraphes": [
+        "1. Qui vous êtes, en une phrase.",
+        "2. Deux ou trois expériences utiles pour ce poste, avec un exemple.",
+        "3. Pourquoi ce poste, dans cette entreprise, maintenant."
+      ],
+      "encadre": {
+        "titre": "À retenir",
+        "texte": "Entraînez-vous à voix haute, chronomètre en main."
+      }
+    },
+    {
+      "type": "liste",
+      "sur": "Pendant et après",
+      "titre": "Les bons *réflexes*.",
+      "elements": [
+        {
+          "titre": "Rester positif",
+          "detail": "Ne critiquez jamais un ancien employeur",
+          "num": "1"
+        },
+        {
+          "titre": "Poser vos questions",
+          "detail": "Une journée type ? Les prochaines étapes ?",
+          "num": "2"
+        },
+        {
+          "titre": "Remercier",
+          "detail": "Un mail de deux lignes, le jour même",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "type": "fin",
+      "classe": "rouille",
+      "sur": "Gratuit · sans inscription",
+      "titre": "Tous les conseils sur le *site*.",
+      "texte": "Le conseil complet est sur la-rochelle-travail.fr.",
+      "appel": "Envoyez ce post à quelqu'un qui prépare un entretien."
+    }
+  ]
+}
