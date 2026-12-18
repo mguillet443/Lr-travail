@@ -1,0 +1,25 @@
+{
+  "saison": "noel",
+  "legende": "Des offres en alternance autour de La Rochelle 🎄\n\nVoici des offres récentes en alternance (apprentissage) publiées sur le site :\n\n• Technicien en diagnostics immobiliers (F/H) — UP N PRO, La Rochelle et Périgny\n• Plongeur / plongeuse en restauration — SAS du Vieux Port, La Rochelle\n• Auxiliaire de vie — VITALLIANCE, Sainte-Soulle\n• Manutentionnaire (h/f) — ADECCO, Périgny\n• Agent d'usinage secteur ferroviaire (F/H) — Randstad, Aytré\n\nTous les détails sont sur la page de chaque offre : lien en bio → Offres. Le filtre « Alternance » vous aide à trier.\n\nLa Rochelle Travail est gratuit, bénévole et sans inscription. Bonnes fêtes à toutes et à tous ✨\n\nVous connaissez quelqu'un qui cherche une alternance ? Envoyez-lui ce post.\n\n#LaRochelle #EmploiLaRochelle #CharenteMaritime #Alternance #Apprentissage #OffreEmploi #Recrutement",
+  "textes_alternatifs": [
+    "Couverture de Noël : des offres en alternance autour de La Rochelle.",
+    "Trois offres en alternance : technicien en diagnostics immobiliers, plongeur en restauration, auxiliaire de vie.",
+    "Deux autres offres en alternance : manutentionnaire à Périgny et agent d'usinage à Aytré.",
+    "Comment postuler : tous les détails sur la page de chaque offre, lien en bio, rubrique Offres.",
+    "Dernière image : envoyez ce post à quelqu'un qui cherche une alternance."
+  ],
+  "images": [
+    {"type": "couverture", "classe": "sapin", "sur": "Offres récentes", "titre": "Des offres en *alternance* près de chez vous.", "texte": "Bonnes fêtes, et bonne recherche."},
+    {"type": "liste", "sur": "En alternance", "titre": "Ils recrutent en *apprentissage*.", "elements": [
+      {"jour": "", "num": "1", "titre": "Diagnostics immobiliers", "detail": "UP N PRO · La Rochelle et Périgny"},
+      {"jour": "", "num": "2", "titre": "Plongeur / plongeuse", "detail": "SAS du Vieux Port · La Rochelle"},
+      {"jour": "", "num": "3", "titre": "Auxiliaire de vie", "detail": "VITALLIANCE · Sainte-Soulle"}
+    ]},
+    {"type": "liste", "sur": "Et aussi", "titre": "D'autres *offres* récentes.", "elements": [
+      {"jour": "", "num": "4", "titre": "Manutentionnaire (h/f)", "detail": "ADECCO · Périgny"},
+      {"jour": "", "num": "5", "titre": "Agent d'usinage ferroviaire", "detail": "Randstad · Aytré"}
+    ]},
+    {"type": "texte", "sur": "Postuler", "titre": "Tous les détails sur la *page* de l'offre.", "paragraphes": ["Lien en bio, puis rubrique Offres.", "Filtre « Alternance » pour trier."], "encadre": {"titre": "Gratuit", "texte": "Sans inscription et sans publicité."}},
+    {"type": "fin", "classe": "rouille", "sur": "Gratuit · sans inscription", "titre": "Les offres près de *chez vous*.", "texte": "Tout est sur la-rochelle-travail.fr.", "appel": "Envoyez ce post à quelqu'un qui cherche du travail."}
+  ]
+}
