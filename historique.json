@@ -50,5 +50,14 @@
   "media_id": "18355434490271626",
   "story_id": "17904737868610085",
   "images": 5
+ },
+ {
+  "date": "2026-12-18",
+  "sujet": "offres récentes en alternance : UP N PRO, SAS du Vieux Port, VITALLIANCE, ADECCO, Randstad",
+  "dossier": "posts/2026-12-18",
+  "media_id": "17926937700461571",
+  "story_id": "18098612849660372",
+  "images": 5,
+  "note": "Données fournies à la main (le proxy bloquait l'API du site) ; repérage des offres LRT- non effectué"
  }
 ]
