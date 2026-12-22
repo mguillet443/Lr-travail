@@ -1,0 +1,20 @@
+{
+  "saison": "noel",
+  "legende": "Des offres en alternance publiées cette semaine autour de La Rochelle 🎄\n\n• Formation Stratifieur H/F — Crit, La Rochelle (apprentissage)\n• Plongeur / plongeuse en restauration — SAS du Vieux Port, La Rochelle (apprentissage)\n• Apprenti(e) chargé(e) de catalogue e-commerce — GOODIES PUB, Sainte-Soulle (apprentissage)\n\nTous les détails sont sur la page de chaque offre : lien en bio → Offres. Le filtre « Alternance » vous aide à trier.\n\nLa Rochelle Travail est gratuit, bénévole et sans inscription. Bonnes fêtes à toutes et à tous ✨\n\nVous connaissez quelqu'un qui cherche une alternance ? Envoyez-lui ce post.\n\n#LaRochelle #EmploiLaRochelle #CharenteMaritime #Alternance #Apprentissage #OffreEmploi #Recrutement",
+  "textes_alternatifs": [
+    "Couverture de Noël : des offres en alternance publiées cette semaine à La Rochelle.",
+    "Trois offres en apprentissage : stratifieur chez Crit, plongeur au Vieux Port, chargé de catalogue e-commerce chez Goodies Pub.",
+    "Comment postuler : tous les détails sur la page de chaque offre, lien en bio, rubrique Offres.",
+    "Dernière image : envoyez ce post à quelqu'un qui cherche du travail."
+  ],
+  "images": [
+    {"type": "couverture", "classe": "sapin", "sur": "Offres récentes", "titre": "Du nouveau en *alternance* à La Rochelle.", "texte": "Bonnes fêtes, et bonne recherche."},
+    {"type": "liste", "sur": "En apprentissage", "titre": "Ils recrutent cette *semaine*.", "elements": [
+      {"jour": "", "num": "1", "titre": "Formation Stratifieur H/F", "detail": "Crit · La Rochelle"},
+      {"jour": "", "num": "2", "titre": "Plongeur / plongeuse", "detail": "SAS du Vieux Port · La Rochelle"},
+      {"jour": "", "num": "3", "titre": "Catalogue e-commerce", "detail": "GOODIES PUB · Sainte-Soulle"}
+    ]},
+    {"type": "texte", "sur": "Postuler", "titre": "Tous les détails sur la *page* de l'offre.", "paragraphes": ["Lien en bio, puis rubrique Offres.", "Filtre « Alternance » pour trier."], "encadre": {"titre": "Gratuit", "texte": "Sans inscription et sans publicité."}},
+    {"type": "fin", "classe": "rouille", "sur": "Gratuit · sans inscription", "titre": "Les offres près de *chez vous*.", "texte": "Tout est sur la-rochelle-travail.fr.", "appel": "Envoyez ce post à quelqu'un qui cherche du travail."}
+  ]
+}
