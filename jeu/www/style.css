@@ -2,30 +2,33 @@
 [hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;background:#6cc5dc;overscroll-behavior:none;user-select:none;-webkit-user-select:none;touch-action:none}
 body{font-family:'Lilita One',sans-serif;color:#1b2745;font-size:18px;line-height:1.3}
-#jeu{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#jeu{position:fixed;top:0;left:0;width:100%;height:100%;touch-action:none}
 #encoche{position:fixed;top:0;height:env(safe-area-inset-top,0px);width:0;visibility:hidden}
-.ecran{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow-y:auto;touch-action:pan-y;
+/* Pas de « inset », de « gap » en flex ni de « paint-order » : absents des WebView d'avant 2021. */
+.ecran{position:fixed;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-y:auto;touch-action:pan-y;
  padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px))}
+.ecran>*+*{margin-top:12px}
 .voile{background:rgba(27,39,69,.72)}
 #menu{justify-content:space-between}
-h1{font-weight:400;font-size:min(19vw,11vh,120px);line-height:.86;text-align:center;color:#fff;transform:rotate(-5deg);margin-top:4vh;
- -webkit-text-stroke:12px #1b2745;paint-order:stroke fill}
-h1 span{color:#ffc62e;font-size:1.12em}
+h1{font-weight:400;font-size:min(19vw,11vh,120px);line-height:.86;text-align:center;color:#fff;transform:rotate(-5deg);margin-top:4vh;position:relative;z-index:0}
+h1 span{position:relative;display:inline-block}
+h1 span::before{content:attr(data-t);position:absolute;left:0;top:0;z-index:-1;-webkit-text-stroke:12px #1b2745}
+h1 .or{color:#ffc62e;font-size:1.12em}
 h2{font-weight:400;font-size:32px;line-height:1.05}
 b{font-weight:400}
-.bas{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px}
+.bas{width:100%;max-width:380px;display:grid;gap:12px}
 .infos{display:flex;justify-content:space-between;color:#fff;background:#1b2745;border-radius:12px;padding:9px 16px}
 .infos b,#cFri{color:#ffc62e}
 button{font:inherit;color:#1b2745;background:#fff;border:3px solid #1b2745;border-radius:14px;padding:11px 16px;min-height:48px;box-shadow:0 5px 0 #1b2745;touch-action:manipulation}
 button:active{transform:translateY(4px);box-shadow:0 1px 0 #1b2745}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .gros{background:#ffc62e;font-size:30px;padding:12px 28px;width:100%;max-width:380px}
-.ligne{display:flex;gap:12px;width:100%;max-width:380px}.ligne button{flex:1}
+.ligne{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:380px}
 .petits button{font-size:15px;padding:6px}
 button[aria-pressed=false]{background:#c9d3dc}
-.rond{position:fixed;z-index:2;right:12px;top:calc(10px + env(safe-area-inset-top,0px));width:48px;height:48px;padding:0;display:flex;gap:6px;align-items:center;justify-content:center;box-shadow:0 3px 0 #1b2745}
-.rond i{width:6px;height:18px;background:#1b2745;border-radius:2px}
-.carte{background:#fff6e0;border:4px solid #1b2745;border-radius:20px;padding:22px 20px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:14px;margin:auto}
+.rond{position:fixed;z-index:2;right:12px;top:calc(10px + env(safe-area-inset-top,0px));width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #1b2745}
+.rond i{width:6px;height:18px;background:#1b2745;border-radius:2px;margin:0 3px}
+.carte{background:#fff6e0;border:4px solid #1b2745;border-radius:20px;padding:22px 20px;width:100%;max-width:400px;display:grid;gap:14px;margin:auto}
 dl{display:grid;gap:9px}dt{color:#c93a2b;font-size:20px;line-height:1.1}dd{font-family:system-ui,sans-serif;font-size:15.5px;line-height:1.35}
 #cFri{color:#b3561a}
 #grille{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -34,6 +37,7 @@ dl{display:grid;gap:9px}dt{color:#c93a2b;font-size:20px;line-height:1.1}dd{font-
 #grille .mis{background:#ffc62e}#grille .cher{background:#d9dfe3}
 #fin .journal{margin-top:auto}#fin>.ligne{margin-bottom:auto}
 .journal{background:#f6efdd;width:100%;max-width:400px;padding:14px 16px;transform:rotate(-1.2deg);box-shadow:0 10px 0 rgba(0,0,0,.25);display:grid;gap:9px;margin-bottom:6px}
+#bRejouer{flex-shrink:0}
 .journal header{border-bottom:3px double #1b2745;padding-bottom:6px;display:flex;justify-content:space-between;align-items:baseline;font-size:21px}
 .journal small{font-size:12px}
 .journal h2{font-size:27px;text-wrap:balance}
