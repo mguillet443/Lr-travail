@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Mouette Racaille</title>
+<link rel="stylesheet" href="police.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="jeu"></canvas>
+<div id="encoche"></div>
+<button id="bPause" class="rond" aria-label="Pause" hidden><i></i><i></i></button>
+
+<section id="menu" class="ecran">
+  <h1>Mouette<br><span>Racaille</span></h1>
+  <div class="bas">
+    <p class="infos"><span>Record <b id="mRec">0</b></span><span>Butin <b id="mFri">0</b> frites</span></p>
+    <button id="bJouer" class="gros">Jouer</button>
+    <div class="ligne">
+      <button id="bChap">Chapeaux</button>
+      <button id="bAide">Règles</button>
+    </div>
+    <div class="ligne petits">
+      <button id="bMus" aria-pressed="true">Musique : oui</button>
+      <button id="bSon" aria-pressed="true">Sons : oui</button>
+    </div>
+  </div>
+</section>
+
+<section id="pause" class="ecran voile" hidden>
+  <div class="carte"><h2>Pause</h2>
+    <p id="pDefi"></p>
+    <button id="bReprendre" class="gros">Reprendre</button>
+    <button id="bQuitter">Quitter la partie</button>
+  </div>
+</section>
+
+<section id="aide" class="ecran voile" hidden>
+  <div class="carte"><h2>Le métier</h2>
+    <dl>
+      <dt>Voler</dt><dd>Glisse le doigt n'importe où. Relâche et tu remontes.</dd>
+      <dt>Chaparder</dt><dd>Fonce sur ce que tiennent les passants. Si tu traînes autour d'eux, ils se méfient.</dd>
+      <dt>Bombarder</dt><dd>Tape l'écran pour lâcher une fiente : elle assomme. Manger recharge.</dd>
+      <dt>Planquer</dt><dd>Les objets de valeur ne comptent qu'une fois au nid. Une prise de 3 rend une plume.</dd>
+      <dt>Survivre</dt><dd>Trois plumes, 90 secondes. Plus tu voles, plus on te traque.</dd>
+    </dl>
+    <button class="gros retour">Compris</button>
+  </div>
+</section>
+
+<section id="chapeaux" class="ecran voile" hidden>
+  <div class="carte"><h2>Chapeaux</h2>
+    <p>Butin : <b id="cFri">0</b> frites</p>
+    <div id="grille"></div>
+    <button class="gros retour">Retour</button>
+  </div>
+</section>
+
+<section id="fin" class="ecran voile" hidden>
+  <article class="journal">
+    <header><b>La Gazette du Port</b><small id="fDate"></small></header>
+    <h2 id="fTitre"></h2>
+    <div class="colonnes"><canvas id="photo" width="360" height="400"></canvas><div id="fTexte"></div></div>
+    <p id="fScore"></p><p id="fExtra"></p>
+  </article>
+  <button id="bRejouer" class="gros">Récidiver</button>
+  <div class="ligne"><button id="bPartager">Partager</button><button id="bMenu">Menu</button></div>
+</section>
+<script src="dessin.js"></script>
+<script src="son.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>
