@@ -81,6 +81,8 @@ fun StudioScreen(vm: PedalViewModel) {
     val s by studio.state.collectAsStateWithLifecycle()
     val takes by studio.takes.collectAsStateWithLifecycle()
     var finding by remember { mutableStateOf(false) }
+    val sheet by studio.sheet.collectAsStateWithLifecycle()
+    sheet?.let { SheetScreen(studio, it); return }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth > maxHeight) Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(16.dp)) {
@@ -194,7 +196,7 @@ private fun TakeRow(t: Take, studio: Studio, canPlay: Boolean) {
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    Column(Modifier.padding(vertical = 4.dp).fillMaxWidth().clip(PlateShape).background(Ink.Plate).border(1.dp, if (here != null) Ink.Red else Ink.Line, PlateShape).padding(bottom = 8.dp)) {
+    Column(Modifier.padding(vertical = 4.dp).fillMaxWidth().clip(PlateShape).background(Ink.Plate).border(1.dp, if (here != null) Ink.Red else Ink.Line, PlateShape)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton({ studio.togglePlay(t) }, enabled = canPlay) { Icon(if (here != null) Icons.Default.Stop else Icons.Default.PlayArrow, if (here != null) "Arrêter la lecture" else "Lire ${t.name}", tint = if (canPlay) Ink.Red else Ink.Dim) }
             Column(Modifier.weight(1f)) {
@@ -223,6 +225,9 @@ private fun TakeRow(t: Take, studio: Studio, canPlay: Boolean) {
             LazyRow(state = list, horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(horizontal = 12.dp)) {
                 items(t.chords.size) { i -> ChordChip(t.chords[i].second, i == current) }
             }
+        }
+        TextButton({ studio.openSheet(t) }, Modifier.padding(start = 4.dp).testTag("tab_of_take"), enabled = canPlay) {
+            Icon(Icons.Default.MusicNote, null); Spacer(Modifier.width(8.dp)); Text("Tablature et partition")
         }
     }
     if (renaming) NameDialog("Renommer la prise", t.name.take(32), "Renommer", { renaming = false }) { renaming = false; studio.rename(t, it) }

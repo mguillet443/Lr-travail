@@ -23,6 +23,14 @@ sealed interface Played {
     data class Chord(val root: Int, val type: ChordType) : Played {
         override val label get() = PITCH[root] + type.suffix
         override val french get() = PITCH_FR[root] + " " + type.french
+
+        companion object {
+            fun parse(label: String): Chord? {
+                for (root in PITCH.indices.sortedByDescending { PITCH[it].length }) if (label.startsWith(PITCH[root]))
+                    return ChordType.entries.firstOrNull { it.suffix == label.removePrefix(PITCH[root]) }?.let { Chord(root, it) }
+                return null
+            }
+        }
     }
 }
 
@@ -70,8 +78,8 @@ class MusicAnalyzer(sampleRate: Int = 48_000) {
     private var total = 0L
     private val spectrum = Spectrum(WINDOW)
 
-    private val seen = DoubleArray(BINS)
-    private val notes = DoubleArray(NOTES)
+    private val finder = NoteFinder()
+    private val chroma get() = finder.chroma
 
     private var candidate: Played? = null
     private var streak = 0
@@ -121,14 +129,54 @@ class MusicAnalyzer(sampleRate: Int = 48_000) {
         )
     }
 
-    private val chroma = DoubleArray(12)
-
     private fun recognise(): Played? {
         spectrum.compute(ring, at)
-        val hz = rate / WINDOW
+        return if (finder.find(spectrum.mag, rate / WINDOW)) finder.classify() else null
+    }
+
+    /** Profils de Krumhansl-Kessler : la gamme qui ressemble le plus aux notes entendues. */
+    private fun key(): Key? {
+        // Une gamme majeure et sa relative mineure ont les mêmes notes : l'accord de départ les départage.
+        val first = result.history.firstNotNullOfOrNull { it.played as? Played.Chord }
+        var best: Key? = null; var top = 0.5
+        for (minor in listOf(false, true)) for (root in 0 until 12) {
+            val p = if (minor) MINOR else MAJOR
+            var c = correlation(DoubleArray(12) { weights[(it + root) % 12] }, p)
+            if (first != null && first.root == root && minor == (3 in first.type.steps)) c += 0.12
+            if (c > top) { top = c; best = Key(root, minor) }
+        }
+        return best
+    }
+
+    private companion object {
+        const val WINDOW = 8192          // 0,68 s : assez long pour séparer les notes graves
+        const val HOP = 2048             // 0,17 s
+        const val CONFIRM = 2
+        const val SILENCE = 0.004
+        const val MAX_HISTORY = 2000
+
+        val MAJOR = doubleArrayOf(6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
+        val MINOR = doubleArrayOf(6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
+
+        fun correlation(a: DoubleArray, b: DoubleArray): Double {
+            val ma = a.average(); val mb = b.average()
+            var ab = 0.0; var aa = 0.0; var bb = 0.0
+            for (i in a.indices) { val x = a[i] - ma; val y = b[i] - mb; ab += x * y; aa += x * x; bb += y * y }
+            return if (aa <= 0 || bb <= 0) 0.0 else ab / sqrt(aa * bb)
+        }
+    }
+}
+
+/** Explique un spectre comme une somme de cordes complètes, chacune avec ses harmoniques. */
+internal class NoteFinder {
+    private val seen = DoubleArray(BINS)
+    /** Force de chaque note, à partir de [LOW]. */
+    val notes = DoubleArray(NOTES)
+    val chroma = DoubleArray(12)
+
+    fun find(m: DoubleArray, hz: Double): Boolean {
         seen.fill(0.0)
         var peak = 0.0
-        val m = spectrum.mag
         // Seuls les sommets du spectre comptent, placés à leur fréquence exacte.
         for (i in 2 until m.size - 2) {
             if (m[i] <= m[i - 1] || m[i] < m[i + 1]) continue
@@ -138,7 +186,7 @@ class MusicAnalyzer(sampleRate: Int = 48_000) {
             val bin = (69 + 12 * log2(f / 440)).roundToInt() - LOW
             if (bin in 0 until BINS) { val v = sqrt(m[i]); if (v > seen[bin]) seen[bin] = v; peak = max(peak, v) }
         }
-        if (peak <= 0) return null
+        if (peak <= 0) return false
         for (i in seen.indices) seen[i] = if (seen[i] < peak * 0.12) 0.0 else seen[i] / peak
 
         notes.fill(1.0)
@@ -154,6 +202,12 @@ class MusicAnalyzer(sampleRate: Int = 48_000) {
                 notes[n] *= up / (down + SPARSE)
             }
         }
+        val top = notes.max()
+        return top > 0
+    }
+
+    /** Accord ou note que forment les notes trouvées. Null si rien de net. */
+    fun classify(): Played? {
         val top = notes.max()
         if (top <= 0) return null
         chroma.fill(0.0)
@@ -178,35 +232,16 @@ class MusicAnalyzer(sampleRate: Int = 48_000) {
         return best.takeIf { score > 0.72 }
     }
 
-    /** Profils de Krumhansl-Kessler : la gamme qui ressemble le plus aux notes entendues. */
-    private fun key(): Key? {
-        // Une gamme majeure et sa relative mineure ont les mêmes notes : l'accord de départ les départage.
-        val first = result.history.firstNotNullOfOrNull { it.played as? Played.Chord }
-        var best: Key? = null; var top = 0.5
-        for (minor in listOf(false, true)) for (root in 0 until 12) {
-            val p = if (minor) MINOR else MAJOR
-            var c = correlation(DoubleArray(12) { weights[(it + root) % 12] }, p)
-            if (first != null && first.root == root && minor == (3 in first.type.steps)) c += 0.12
-            if (c > top) { top = c; best = Key(root, minor) }
-        }
-        return best
-    }
-
     private class Template(val bins: IntArray, val gains: DoubleArray)
     private class Cover(val note: Int, val gain: Double)
 
-    private companion object {
-        const val WINDOW = 8192          // 0,68 s : assez long pour séparer les notes graves
-        const val HOP = 2048             // 0,17 s
-        const val CONFIRM = 2
-        const val SILENCE = 0.004
+    companion object {
         const val SPARSE = 0.15
-        const val MAX_HISTORY = 2000
         const val LOW = 38               // ré grave (accordage en drop D)
         const val NOTES = 48             // jusqu'à la case 21 de la corde aiguë
         const val BINS = 64
 
-        val TEMPLATES = List(NOTES) { n ->
+        private val TEMPLATES = List(NOTES) { n ->
             val b = ArrayList<Int>(); val g = ArrayList<Double>()
             for (h in 1..10) {
                 val bin = n + (12 * log2(h.toDouble())).roundToInt()
@@ -214,17 +249,7 @@ class MusicAnalyzer(sampleRate: Int = 48_000) {
             }
             Template(b.toIntArray(), g.toDoubleArray())
         }
-        val COVER = List(BINS) { b -> TEMPLATES.flatMapIndexed { n, t -> t.bins.indices.filter { t.bins[it] == b }.map { Cover(n, t.gains[it]) } } }
-
-        val MAJOR = doubleArrayOf(6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
-        val MINOR = doubleArrayOf(6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
-
-        fun correlation(a: DoubleArray, b: DoubleArray): Double {
-            val ma = a.average(); val mb = b.average()
-            var ab = 0.0; var aa = 0.0; var bb = 0.0
-            for (i in a.indices) { val x = a[i] - ma; val y = b[i] - mb; ab += x * y; aa += x * x; bb += y * y }
-            return if (aa <= 0 || bb <= 0) 0.0 else ab / sqrt(aa * bb)
-        }
+        private val COVER = List(BINS) { b -> TEMPLATES.flatMapIndexed { n, t -> t.bins.indices.filter { t.bins[it] == b }.map { Cover(n, t.gains[it]) } } }
     }
 }
 

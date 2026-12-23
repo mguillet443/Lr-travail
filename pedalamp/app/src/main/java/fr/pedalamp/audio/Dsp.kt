@@ -19,6 +19,18 @@ class Spectrum(val size: Int) {
     /** Amplitudes de [x], lu comme un tampon circulaire dont le plus ancien échantillon est en [start]. */
     fun compute(x: FloatArray, start: Int) {
         for (i in 0 until size) { re[i] = x[(start + i) % x.size] * window[i]; im[i] = 0.0 }
+        transform(size)
+    }
+
+    /** Amplitudes de [length] échantillons à partir de [start], complétés par des zéros. */
+    fun computeShort(x: FloatArray, start: Int, length: Int) {
+        val n = minOf(length, size, x.size - start)
+        re.fill(0.0); im.fill(0.0)
+        for (i in 0 until n) re[i] = x[start + i] * (0.5 - 0.5 * cos(2 * PI * i / n))
+        transform(n)
+    }
+
+    private fun transform(length: Int) {
         var j = 0
         for (i in 1 until size) {
             var bit = size shr 1
@@ -42,7 +54,7 @@ class Spectrum(val size: Int) {
             }
             len = len shl 1
         }
-        for (i in mag.indices) mag[i] = sqrt(re[i] * re[i] + im[i] * im[i]) * 4 / size
+        for (i in mag.indices) mag[i] = sqrt(re[i] * re[i] + im[i] * im[i]) * 4 / length
     }
 }
 

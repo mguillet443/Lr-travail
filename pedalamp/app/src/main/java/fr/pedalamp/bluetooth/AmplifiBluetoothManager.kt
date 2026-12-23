@@ -1533,7 +1533,7 @@ class AmplifiBluetoothManager(private val context: Context) {
                 Log.w(TAG, "rename: SetPresetFile refused: reply=${set != null} result=${set?.result}")
                 val intact = putBackIfChanged(index, old.body)
                 _saveStatus.value = if (intact) "Nouveau nom refusé (code ${set?.result}). ${slotName(index)} est inchangé."
-                                    else "The amp did not store the new name properly and slot $index could not be checked. Use Undo to put it back."
+                                    else "Renommage douteux et ${slotName(index)} n'a pas pu être vérifié. Utilisez Annuler pour restaurer."
                 if (!intact) { undoBody = old.body; _undoSlot.value = index }
                 return@launch
             }
@@ -1551,7 +1551,7 @@ class AmplifiBluetoothManager(private val context: Context) {
             }
             Log.i(TAG, "rename: slot $index -> '$clean' verified=$verified")
             _saveStatus.value = if (verified) "${slotName(index)} s'appelle maintenant « $clean »"
-                                else "Renamed slot $index, but reading it back didn't match. Check it on the amp."
+                                else "${slotName(index)} renommé, mais la relecture diffère. Vérifiez sur l'ampli."
         }
     }
 

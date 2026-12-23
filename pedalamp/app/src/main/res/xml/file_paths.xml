@@ -1,1 +1,4 @@
-<paths><files-path name="prises" path="prises/" /></paths>
+<paths>
+    <files-path name="prises" path="prises/" />
+    <cache-path name="partage" path="partage/" />
+</paths>

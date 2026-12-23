@@ -1,11 +1,13 @@
 package fr.pedalamp.audio
 
+import fr.pedalamp.tab.Score
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,8 +26,10 @@ fun clock(seconds: Float): String = "%d:%02d".format(seconds.toInt() / 60, secon
 data class Take(val file: File, val seconds: Float, val summary: String, val chords: List<Pair<Float, String>>) {
     val name: String get() = file.nameWithoutExtension
     val sheet: File get() = sheetOf(file)
+    val tab: File get() = tabOf(file)
 
     companion object {
+        fun tabOf(wav: File) = File(wav.parentFile, wav.nameWithoutExtension + ".tab.json")
         fun sheetOf(wav: File) = File(wav.parentFile, wav.nameWithoutExtension + ".txt")
 
         fun sheet(a: Analysis): String = buildString {
@@ -54,6 +58,9 @@ data class StudioState(
     val analysis: Analysis = Analysis(),
     val message: String? = null
 )
+
+/** La tablature ouverte. [score] reste nul pendant l'analyse. */
+data class OpenSheet(val take: Take, val score: Score? = null, val progress: Float = 0f, val error: String? = null, val canUndo: Boolean = false)
 
 data class Playing(val file: File, val position: Float)
 
@@ -180,6 +187,63 @@ class Studio(private val audio: AudioBackend, private val dir: File, private val
         }
     }
 
+    // ---- tablature ----
+
+    private val _sheet = MutableStateFlow<OpenSheet?>(null)
+    val sheet: StateFlow<OpenSheet?> = _sheet.asStateFlow()
+    private val past = ArrayDeque<Score>()
+    private var sheetJob: Job? = null
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val writer = Dispatchers.IO.limitedParallelism(1)
+
+    /** Ouvre la tablature d'une prise ; [again] la refait depuis le son, sans tenir compte des corrections. */
+    fun openSheet(t: Take, again: Boolean = false) {
+        if (_state.value.recording) return
+        stop(); stopPlaying()
+        sheetJob?.cancel()
+        val old = _sheet.value?.takeIf { it.take.file == t.file }?.score
+        if (old == null) past.clear() else if (again) past.addLast(old)
+        _sheet.value = OpenSheet(t)
+        sheetJob = scope.launch(Dispatchers.Default) {
+            val me = kotlinx.coroutines.currentCoroutineContext()
+            try {
+                val saved = if (again) null else runCatching { Score.parse(t.tab.readText()) }.getOrNull()
+                val s = saved ?: Score.of(Transcriber.transcribe(t.file) { p -> me.ensureActive(); _sheet.update { it?.copy(progress = p) } })
+                me.ensureActive()
+                _sheet.value = OpenSheet(t, s, 1f, canUndo = past.isNotEmpty())
+                if (saved == null) save(t, s)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _sheet.value = OpenSheet(t, error = "Impossible de lire cette prise.")
+            }
+        }
+    }
+
+    fun closeSheet() { sheetJob?.cancel(); stopPlaying(); past.clear(); _sheet.value = null }
+
+    fun edit(change: (Score) -> Score) {
+        val o = _sheet.value ?: return
+        val old = o.score ?: return
+        val new = change(old)
+        if (new == old) return
+        past.addLast(old); if (past.size > 50) past.removeFirst()
+        _sheet.value = o.copy(score = new, canUndo = true)
+        save(o.take, new)
+    }
+
+    fun undo() {
+        val o = _sheet.value ?: return
+        val s = past.removeLastOrNull() ?: return
+        _sheet.value = o.copy(score = s, canUndo = past.isNotEmpty())
+        save(o.take, s)
+    }
+
+    private fun save(t: Take, s: Score) = scope.launch(writer) {
+        runCatching { val tmp = File(t.tab.path + ".tmp"); tmp.writeText(s.json()); check(tmp.renameTo(t.tab)) }
+            .onFailure { _state.update { it.copy(message = "La tablature n'a pas pu être enregistrée.") } }
+    }
+
     // ---- les prises ----
 
     private fun rescan() {
@@ -192,13 +256,13 @@ class Studio(private val audio: AudioBackend, private val dir: File, private val
         val to = File(dir, clean(name) + ".wav")
         if (to.exists()) { if (to != t.file) _state.update { it.copy(message = "Une prise porte déjà ce nom.") }; return@launch }
         if (_playing.value?.file == t.file) stopPlaying()
-        if (t.file.renameTo(to)) t.sheet.renameTo(Take.sheetOf(to))
+        if (t.file.renameTo(to)) { t.sheet.renameTo(Take.sheetOf(to)); t.tab.renameTo(Take.tabOf(to)) }
         rescan()
     }
 
     fun delete(t: Take) = scope.launch(Dispatchers.IO) {
         if (_playing.value?.file == t.file) stopPlaying()
-        t.file.delete(); t.sheet.delete(); rescan()
+        t.file.delete(); t.sheet.delete(); t.tab.delete(); rescan()
     }
 
     fun togglePlay(t: Take) {

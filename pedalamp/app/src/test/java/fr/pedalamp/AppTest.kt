@@ -6,6 +6,9 @@ import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.dp
+import fr.pedalamp.tab.asMusicXml
+import fr.pedalamp.tab.asText
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -174,6 +177,52 @@ class AppTest {
         assertEquals(0, t.file.parentFile!!.listFiles()!!.size)
     }
 
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun laTablatureSuitLaPriseEtSeCorrige() {
+        // Une mélodie en la mineur puis deux accords.
+        val lead = listOf(57, 60, 62, 64, 67, 64, 62, 60, 57, 55, 57, 60, 62, 66, 64, 64)
+        audio.sound = (lead.mapIndexed { i, n -> Guitar.pluck(listOf(n), if (i % 4 == 3) 0.5 else 0.25, seed = i + 1).toList() }.flatten() +
+            listOf("x02210", "320003").flatMap { Guitar.strum(it, 1.0).toList() } + List(9600) { 0f }).toFloatArray()
+        audio.unplugAfter = audio.sound.size / 1920
+        start()
+        rule.runOnIdle { vm.selectTab(Tab.STUDIO); vm.toggleRecord() }
+        waitFor { vm.studio.takes.value.isNotEmpty() && !vm.studio.state.value.recording }
+        rule.runOnIdle { vm.studio.dismissMessage() }
+        rule.onNodeWithTag("tab_of_take").performScrollTo().performClick()
+        waitFor { vm.studio.sheet.value?.score != null }
+        fun score() = vm.studio.sheet.value!!.score!!
+        println(score().asText("Essai")); println(score().tempo)
+        val heard = score().hits.map { score().notes(it) }
+        assertTrue("$heard", lead.zip(heard).count { listOf(it.first) == it.second } >= 14)
+        assertEquals(listOf("Am", "G"), score().hits.takeLast(2).map { it.chord })
+        assertEquals(120.0, score().tempo.toDouble(), 2.0)
+        shot("tab-les-deux")
+        System.getenv("SHOTS")?.let { d ->
+            // La version imprimée, rendue en image : Robolectric ne sait pas produire de PDF lisible.
+            val p = fr.pedalamp.tab.SheetPainter(fr.pedalamp.tab.SheetFonts(rule.activity), score(), fr.pedalamp.tab.SheetView.BOTH)
+            val b = Bitmap.createBitmap(1022, 700, Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(b).apply { drawColor(-1); scale(10f, 10f) }
+            p.layout(102.2f).forEach { p.draw(c, it, fr.pedalamp.tab.SheetColors.PRINT); c.translate(0f, it.height + 2) }
+            File(d, "tab-papier.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val pdf = runCatching { File(d, "essai.pdf").outputStream().use { fr.pedalamp.tab.SheetPainter.pdf(fr.pedalamp.tab.SheetFonts(rule.activity), score(), fr.pedalamp.tab.SheetView.BOTH, "Essai", it) } }
+            println("pdf : $pdf ${File(d, "essai.pdf").length()}")
+        }
+        rule.onNodeWithTag("view_STAFF").performClick(); shot("tab-partition")
+        rule.onNodeWithTag("view_TAB").performClick(); shot("tab-tablature")
+        // Toucher la première note, la corriger, annuler.
+        val before = score()
+        rule.onNodeWithTag("sheet").performTouchInput { click(androidx.compose.ui.geometry.Offset(12.dp.toPx() + 7.dp.toPx() * 6.6f, 50.dp.toPx())) }
+        rule.onNodeWithTag("editor").assertExists()
+        shot("tab-correction")
+        val s = before.hits[0].frets.indexOfFirst { it >= 0 }
+        rule.onNodeWithTag("up_$s").performClick()
+        rule.runOnIdle { assertEquals(before.hits[0].frets[s] + 1, score().hits[0].frets[s]) }
+        val file = vm.studio.takes.value.single().tab
+        waitFor { fr.pedalamp.tab.Score.parse(file.readText()) == score() }
+        rule.runOnIdle { vm.studio.undo(); assertEquals(before, score()); assertTrue(!vm.studio.sheet.value!!.canUndo) }
+        rule.runOnIdle { vm.studio.edit { it.retune(fr.pedalamp.tab.Tuning.DROP_D) }; assertEquals(before.hits.map { h -> h.heard }, score().hits.map { h -> h.heard }) }
+        System.getenv("SHOTS")?.let { File(it, "essai.musicxml").writeText(before.asMusicXml("Essai")) }
+        rule.runOnIdle { vm.studio.closeSheet(); assertNull(vm.studio.sheet.value) }
+    }
+
     @Test fun entreeDebrancheeLaPriseEstGardee() {
         audio.unplugAfter = 100
         start()
@@ -198,7 +247,7 @@ class FakeAudio : fr.pedalamp.audio.AudioBackend {
     var permitted = true
     var unplugAfter = Int.MAX_VALUE
     @Volatile var closed = false
-    private val sound = listOf("320003", "xx0232", "022000", "x32010").flatMap { f -> List(4) { Guitar.strum(f, 0.5, seed = it + 1).toList() }.flatten() }.toFloatArray()
+    var sound = listOf("320003", "xx0232", "022000", "x32010").flatMap { f -> List(4) { Guitar.strum(f, 0.5, seed = it + 1).toList() }.flatten() }.toFloatArray()
     override fun allowed() = permitted
     override fun inputs() = listOf(fr.pedalamp.audio.InputChoice(1, "Micro du téléphone", false))
     override fun onInputsChanged(listener: (() -> Unit)?) {}

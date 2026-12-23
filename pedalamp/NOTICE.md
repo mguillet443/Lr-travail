@@ -23,3 +23,6 @@ Elles ne servent qu'à désigner le matériel. Projet indépendant, sans lien av
 ## Polices
 
 Barlow et Barlow Condensed, The Barlow Project Authors, SIL Open Font License 1.1 (voir `OFL.txt`).
+
+`pedalscore.otf` est un extrait renommé de Bravura (clé, notes, silences), Steinberg Media Technologies GmbH, SIL Open Font License 1.1
+(voir `OFL-Bravura.txt`).
