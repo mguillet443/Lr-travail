@@ -66,6 +66,8 @@ fun ToneScreen(vm: PedalViewModel, amp: AmpController) {
     var selected by rememberSaveable { mutableStateOf("Amp") }
     var choosing by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
+    var locked by remember { mutableStateOf(false) }
+    val readOnly by vm.readOnly.collectAsStateWithLifecycle()
     var reloading by remember { mutableStateOf(false) }
     val shown = blocks.firstOrNull { it.symbol == selected } ?: chain.firstOrNull() ?: return
 
@@ -98,7 +100,7 @@ fun ToneScreen(vm: PedalViewModel, amp: AmpController) {
                     style = MaterialTheme.typography.bodySmall, color = if (dirty) blockColor("FX1") else Ink.Dim
                 )
             }
-            Button({ saving = true }, enabled = ready) { Text("Enregistrer") }
+            Button({ if (readOnly) locked = true else saving = true }, enabled = ready) { Text("Enregistrer") }
             var menu by remember { mutableStateOf(false) }
             Box {
                 IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Autres actions") }
@@ -146,6 +148,7 @@ fun ToneScreen(vm: PedalViewModel, amp: AmpController) {
     if (reloading) ConfirmDialog("Annuler les modifications ?", "Le preset enregistré dans l'ampli est rechargé.", "Recharger", { reloading = false }) {
         reloading = false; slot?.let(vm::load) ?: amp.reload()
     }
+    if (locked) ReadOnlyDialog(vm) { locked = false }
     if (saving) SaveDialog(p.name, slot ?: 0, presets, { saving = false }) { s, n -> saving = false; amp.save(s, n) }
 }
 

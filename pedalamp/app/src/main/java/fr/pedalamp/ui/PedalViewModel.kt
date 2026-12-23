@@ -82,9 +82,15 @@ class PedalViewModel @JvmOverloads constructor(app: Application, audio: AudioBac
     private val _learning = MutableStateFlow<PedalAction?>(null)
     val learning: StateFlow<PedalAction?> = _learning.asStateFlow()
 
+    private val _readOnly = MutableStateFlow(prefs.getBoolean("readOnly", true))
+    /** Protège la mémoire de l'ampli. Activé tant qu'on ne l'a pas désactivé soi-même. */
+    val readOnly: StateFlow<Boolean> = _readOnly.asStateFlow()
+    fun setReadOnly(on: Boolean) { _readOnly.value = on; _amp.value.setReadOnly(on); prefs.edit().putBoolean("readOnly", on).apply() }
+
     private var tunerJob: Job? = null
 
     init {
+        _amp.value.setReadOnly(_readOnly.value)
         viewModelScope.launch {
             combine(currentSlot, setlist) { slot, list -> slot to list }.collect { (slot, list) ->
                 _pedal.update { PedalLogic.follow(it, list, slot) }
@@ -116,7 +122,8 @@ class PedalViewModel @JvmOverloads constructor(app: Application, audio: AudioBac
         prefs.edit().putBoolean("demo", on).apply()
         _amp.value.tuner(false)
         if (on) { real.disconnect(); _amp.value = DemoAmp(viewModelScope) }
-        else { _amp.value.close(); _amp.value = real; real.autoConnect() }
+        else { _amp.value.close(); real.setReadOnly(_readOnly.value); _amp.value = real; real.autoConnect() }
+        _amp.value.setReadOnly(_readOnly.value)
         _pedal.value = PedalState()
     }
 

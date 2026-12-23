@@ -70,6 +70,14 @@ interface AmpController {
     fun undoSave()
     fun rename(slot: Int, name: String)
     fun clearSaveStatus()
+
+    /** En lecture seule, rien n'est écrit dans la mémoire de l'ampli. C'est l'état de départ. */
+    fun setReadOnly(on: Boolean)
+    val copies: PresetCopies
+    /** (fait, total) pendant une copie des presets. */
+    val copyProgress: StateFlow<Pair<Int, Int>?>
+    fun copyNow()
+    fun restore(copy: PresetCopy, slots: List<Int>)
     fun exportTone(): ToneFile?
     fun importTone(file: ToneFile)
     fun tuner(on: Boolean)
@@ -118,6 +126,11 @@ class BluetoothAmp(context: Context) : AmpController {
     override fun undoSave() = bt.undoLastSave()
     override fun rename(slot: Int, name: String) = bt.renameStoredTone(slot, name)
     override fun clearSaveStatus() = bt.clearSaveStatus()
+    override fun setReadOnly(on: Boolean) = bt.setReadOnly(on)
+    override val copies = bt.copies
+    override val copyProgress = bt.copyProgress
+    override fun copyNow() = bt.copyNow()
+    override fun restore(copy: PresetCopy, slots: List<Int>) = bt.restoreCopy(copy, slots)
     override fun exportTone() = bt.exportLiveTone()
     override fun importTone(file: ToneFile) = bt.importTone(file)
     override fun tuner(on: Boolean) = if (on) bt.startAmpTuner() else bt.stopAmpTuner()

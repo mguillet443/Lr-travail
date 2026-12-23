@@ -9,6 +9,9 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import fr.pedalamp.BuildConfig
+import fr.pedalamp.data.CopiedPreset
+import fr.pedalamp.data.PresetCopies
+import fr.pedalamp.data.PresetCopy
 import fr.pedalamp.data.ConnectionState
 import fr.pedalamp.data.HardwareDevice
 import fr.pedalamp.data.HardwareState
@@ -832,6 +835,8 @@ class AmplifiBluetoothManager(private val context: Context) {
         svc: Service, cmd: Int, args: ByteArray = ByteArray(0), timeoutMs: Long = STEP_TIMEOUT_MS
     ): Record? = svc.callLock.withLock {
         if (svc.closed) return@withLock null
+        // Le numéro 0x0C veut dire autre chose pour l'éditeur : seul le service des presets est concerné.
+        if (svc.aux == AmplifiProtocol.AUX_LIBRARIAN && !guard.allows(cmd)) { Log.w(TAG, "write refused: read-only"); return@withLock null }
         if (svc.suspect) {
             // The previous command timed out, so its answer may still be on its way. Give it a
             // moment, then throw it away so it cannot be mistaken for this command's answer.
@@ -912,6 +917,7 @@ class AmplifiBluetoothManager(private val context: Context) {
         loadCachedModels(device.macAddress)
         sessionScope.launch {
             scanPresets(device.macAddress, if (count in 1..1000) count else 100)
+            if (!copies.hasComplete(PresetCopy.ampId(device.macAddress))) copyPresets(device.macAddress)
             if (_models.value.isEmpty() || _paramInfo.value.isEmpty()) harvestModels(device.macAddress)
         }
         return SessionStart.OK
@@ -1394,6 +1400,109 @@ class AmplifiBluetoothManager(private val context: Context) {
         }
     }
 
+    // ---- lecture seule et copie des presets ----------------------------------------------------
+
+    private val guard = WriteGuard()
+    fun setReadOnly(on: Boolean) { guard.readOnly = on }
+
+    val copies = PresetCopies(File(context.filesDir, "copies"))
+    private val _copyProgress = MutableStateFlow<Pair<Int, Int>?>(null)
+    val copyProgress: StateFlow<Pair<Int, Int>?> = _copyProgress.asStateFlow()
+
+    private fun launchWrite(block: suspend () -> Unit) {
+        sessionScope.launch {
+            if (_copyProgress.value != null) { _saveStatus.value = "Copie des presets en cours. Réessayez dans un instant."; return@launch }
+            if (!guard.write(block)) _saveStatus.value = "Lecture seule : rien n'a été modifié dans l'ampli"
+        }
+    }
+
+    fun copyNow() {
+        val mac = connectedMac() ?: return
+        if (guard.busy) { _saveStatus.value = "Un preset est en cours d'écriture. Réessayez dans un instant."; return }
+        if (_ready.value) sessionScope.launch { copyPresets(mac) }
+    }
+
+    private val copying = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Lit chaque preset, sans rien écrire, et range le tout sur le téléphone. Une copie interrompue n'est pas gardée. */
+    private suspend fun copyPresets(mac: String) {
+        val table = symbols ?: return
+        if (!copying.compareAndSet(false, true)) return
+        try {
+            val total = _slotCount.value
+            val got = LinkedHashMap<Int, CopiedPreset>(); val missing = ArrayList<Int>()
+            for (i in 0 until total) {
+                if (!isRunning) return
+                _copyProgress.value = i to total
+                _status.value = "Copie de sécurité des presets… ${i + 1}/$total"
+                yieldToLoads()
+                val r = libCallForSlot(i, AmplifiProtocol.CMD_LIB_GET_PRESET_FILE, 10_000)
+                if (r == null) { missing += i; continue }
+                if (r.result != 0 || r.body.isEmpty()) continue           // emplacement vide
+                val name = runCatching { PresetCodec.decode(r.body, table.names).name }.getOrNull().orEmpty()
+                got[i] = CopiedPreset(name.ifBlank { _ampPresets.value.firstOrNull { it.first == i }?.second ?: slotName(i) }, r.body)
+            }
+            if (!isRunning || got.isEmpty()) return
+            copies.add(PresetCopy(PresetCopy.ampId(mac), System.currentTimeMillis(), symbolsId(table), got, missing))
+            Log.i(TAG, "copy: ${got.size} presets, missing $missing")
+        } catch (e: java.io.IOException) {
+            Log.w(TAG, "copy failed: ${e.message}")
+            _saveStatus.value = "La copie des presets n'a pas pu être enregistrée sur le téléphone"
+        } finally {
+            _copyProgress.value = null
+            copying.set(false)
+            if (_ready.value) _status.value = "Connecté"
+        }
+    }
+
+    private fun symbolsId(t: SymbolTable) = t.crcBytes().joinToString("") { "%02x".format(it) }
+
+    /**
+     * Remet dans l'ampli les [slots] de [copy] qui ont changé. Chaque écriture est relue ; au premier doute
+     * l'emplacement est remis comme il était et tout s'arrête.
+     */
+    fun restoreCopy(copy: PresetCopy, slots: List<Int>) = launchWrite {
+        val table = symbols; val mac = connectedMac()
+        if (librarian == null || table == null || mac == null || !_ready.value) { _saveStatus.value = "Non connecté"; return@launchWrite }
+        if (copy.amp != PresetCopy.ampId(mac)) { _saveStatus.value = "Cette copie vient d'un autre ampli ; rien n'a été modifié"; return@launchWrite }
+        if (copy.symbols != symbolsId(table)) { _saveStatus.value = "L'ampli a changé de version depuis cette copie ; rien n'a été modifié"; return@launchWrite }
+        val todo = slots.filter { it in copy.presets && it in 0 until _slotCount.value }
+        var done = 0; var problem: String? = null
+        for ((k, i) in todo.withIndex()) {
+            _saveStatus.value = "Restauration ${k + 1}/${todo.size}…"
+            yieldToLoads()
+            val lib = awaitLibrarian()
+            val want = copy.presets.getValue(i)
+            val old = lib?.let { call(it, AmplifiProtocol.CMD_LIB_GET_PRESET_FILE, AmplifiProtocol.u32(i), 10_000) }
+            if (lib == null || old == null) { problem = "l'ampli ne répond plus"; break }
+            val previous = old.body.takeIf { old.result == 0 && it.isNotEmpty() }
+            if (previous != null && previous.contentEquals(want.body)) continue
+            if (previous != null) backUp(i, previous)
+            suppressPatchEventsUntil = now() + 3_000
+            val set = call(lib, AmplifiProtocol.CMD_LIB_SET_PRESET_FILE, AmplifiProtocol.setPresetFileArgs(want.body, i), 15_000)
+            val back = if (set?.result == 0) call(lib, AmplifiProtocol.CMD_LIB_GET_PRESET_FILE, AmplifiProtocol.u32(i), 10_000) else null
+            if (back == null || back.result != 0 || !back.body.contentEquals(want.body)) {
+                val intact = previous != null && putBackIfChanged(i, previous)
+                problem = "${slotName(i)} a été refusé" + if (intact) " et reste comme avant" else " et n'a pas pu être vérifié"
+                if (previous != null) { undoBody = previous; _undoSlot.value = i }
+                break
+            }
+            done++
+            if (todo.size == 1) { undoBody = previous; _undoSlot.value = if (previous != null) i else null }
+            _ampPresets.value = (_ampPresets.value.filter { it.first != i } + (i to want.name)).sortedBy { it.first }
+        }
+        if (todo.size > 1 && problem == null) { undoBody = null; _undoSlot.value = null }
+        saveCachedNames(mac, _ampPresets.value)
+        _saveStatus.value = when {
+            problem != null -> "Restauration arrêtée : $problem. $done preset(s) restauré(s)."
+            done == 0 -> "Rien à restaurer : l'ampli est identique à la copie"
+            todo.size == 1 -> "${slotName(todo[0])} restauré : « ${copy.presets.getValue(todo[0]).name} »"
+            else -> "$done preset(s) restauré(s), les autres étaient identiques"
+        }
+        // Le son en cours vient peut-être d'un emplacement restauré : on le recharge s'il n'a pas de retouche.
+        _loadedFrom.value?.let { if (done > 0 && it in todo && !_dirty.value) loadStoredPreset(it) }
+    }
+
     // ---- saving ------------------------------------------------------------------------------------
 
     /**
@@ -1405,11 +1514,11 @@ class AmplifiBluetoothManager(private val context: Context) {
      * verified on hardware.
      */
     fun saveLiveToSlot(index: Int, newName: String) {
-        sessionScope.launch {
+        launchWrite {
             val lib = librarian
             val preset = _livePreset.value
-            if (lib == null || preset == null || !_ready.value) { _saveStatus.value = "Non connecté"; return@launch }
-            if (index !in 0 until _slotCount.value) { _saveStatus.value = "Emplacement inexistant"; return@launch }
+            if (lib == null || preset == null || !_ready.value) { _saveStatus.value = "Non connecté"; return@launchWrite }
+            if (index !in 0 until _slotCount.value) { _saveStatus.value = "Emplacement inexistant"; return@launchWrite }
             _saveStatus.value = "Enregistrement en ${slotName(index)}…"
             awaitParamsSent()
 
@@ -1429,13 +1538,13 @@ class AmplifiBluetoothManager(private val context: Context) {
             if (check == null || !check.isComplete || check.blocks().size != preset.blocks().size || body.size > MAX_STORED_BYTES) {
                 Log.w(TAG, "save: the stored form did not check out (${body.size} bytes)")
                 _saveStatus.value = "Ce son n'a pas pu être préparé ; rien n'a été modifié"
-                return@launch
+                return@launchWrite
             }
 
             // Keep what is there now. A timeout means we can't tell, so don't overwrite blind;
             // a clean "no such preset" answer means the slot is empty.
             val old = call(lib, AmplifiProtocol.CMD_LIB_GET_PRESET_FILE, AmplifiProtocol.u32(index), 10_000)
-            if (old == null) { Log.w(TAG, "save: no answer reading slot $index"); _saveStatus.value = "L'ampli n'a pas répondu ; rien n'a été modifié"; return@launch }
+            if (old == null) { Log.w(TAG, "save: no answer reading slot $index"); _saveStatus.value = "L'ampli n'a pas répondu ; rien n'a été modifié"; return@launchWrite }
             val previous = old.body.takeIf { old.result == 0 && it.isNotEmpty() }
             if (previous != null) backUp(index, previous)
 
@@ -1447,7 +1556,7 @@ class AmplifiBluetoothManager(private val context: Context) {
                 _saveStatus.value = if (intact) "L'ampli n'a pas enregistré (code ${set?.result}). ${slotName(index)} est inchangé."
                                     else "Enregistrement douteux et ${slotName(index)} n'a pas pu être vérifié. Utilisez Annuler pour restaurer."
                 if (!intact && previous != null) { undoBody = previous; _undoSlot.value = index }
-                return@launch
+                return@launchWrite
             }
 
             val back = call(lib, AmplifiProtocol.CMD_LIB_GET_PRESET_FILE, AmplifiProtocol.u32(index), 10_000)
@@ -1459,7 +1568,7 @@ class AmplifiBluetoothManager(private val context: Context) {
                 _saveStatus.value = if (undo != null && undo.result == 0) "Enregistrement incorrect : ${slotName(index)} a été remis comme avant"
                                     else "${slotName(index)} est mal enregistré et n'a pas pu être restauré. Utilisez Annuler."
                 _undoSlot.value = index; undoBody = previous
-                return@launch
+                return@launchWrite
             }
 
             undoBody = previous
@@ -1504,25 +1613,25 @@ class AmplifiBluetoothManager(private val context: Context) {
      * anything but the name, and the write is read back and checked.
      */
     fun renameStoredTone(index: Int, newName: String) {
-        sessionScope.launch {
+        launchWrite {
             val lib = librarian; val table = symbols
-            if (lib == null || table == null || !_ready.value) { _saveStatus.value = "Non connecté"; return@launch }
-            if (index !in 0 until _slotCount.value) { _saveStatus.value = "Emplacement inexistant"; return@launch }
+            if (lib == null || table == null || !_ready.value) { _saveStatus.value = "Non connecté"; return@launchWrite }
+            if (index !in 0 until _slotCount.value) { _saveStatus.value = "Emplacement inexistant"; return@launchWrite }
             val clean = cleanToneName(newName)
-            if (clean.isEmpty()) { _saveStatus.value = "Donnez un nom au preset"; return@launch }
+            if (clean.isEmpty()) { _saveStatus.value = "Donnez un nom au preset"; return@launchWrite }
             _saveStatus.value = "Renommage de ${slotName(index)}…"
             awaitParamsSent()
 
             val old = call(lib, AmplifiProtocol.CMD_LIB_GET_PRESET_FILE, AmplifiProtocol.u32(index), 10_000)
-            if (old == null) { _saveStatus.value = "L'ampli n'a pas répondu ; rien n'a été modifié"; return@launch }
-            if (old.result != 0 || old.body.isEmpty()) { _saveStatus.value = "${slotName(index)} est vide"; return@launch }
+            if (old == null) { _saveStatus.value = "L'ampli n'a pas répondu ; rien n'a été modifié"; return@launchWrite }
+            if (old.result != 0 || old.body.isEmpty()) { _saveStatus.value = "${slotName(index)} est vide"; return@launchWrite }
             val preset = runCatching { PresetCodec.decode(old.body, table.names) }.getOrNull()
             if (preset == null || !preset.encode().contentEquals(old.body)) {
                 Log.w(TAG, "rename: slot $index does not re-encode exactly; refusing")
                 _saveStatus.value = "Ce preset ne peut pas être modifié sans risque ; il est laissé intact"
-                return@launch
+                return@launchWrite
             }
-            if (preset.name == clean) { _saveStatus.value = "${slotName(index)} s'appelle déjà « $clean »"; return@launch }
+            if (preset.name == clean) { _saveStatus.value = "${slotName(index)} s'appelle déjà « $clean »"; return@launchWrite }
             backUp(index, old.body)
             preset.name = clean
             val body = preset.encode()
@@ -1535,7 +1644,7 @@ class AmplifiBluetoothManager(private val context: Context) {
                 _saveStatus.value = if (intact) "Nouveau nom refusé (code ${set?.result}). ${slotName(index)} est inchangé."
                                     else "Renommage douteux et ${slotName(index)} n'a pas pu être vérifié. Utilisez Annuler pour restaurer."
                 if (!intact) { undoBody = old.body; _undoSlot.value = index }
-                return@launch
+                return@launchWrite
             }
             val back = call(lib, AmplifiProtocol.CMD_LIB_GET_PRESET_FILE, AmplifiProtocol.u32(index), 10_000)
             val verified = back != null && back.result == 0 && back.body.contentEquals(body)
@@ -1559,11 +1668,11 @@ class AmplifiBluetoothManager(private val context: Context) {
     fun undoLastSave() {
         val index = _undoSlot.value ?: return
         val body = undoBody ?: return
-        sessionScope.launch {
-            val lib = librarian ?: return@launch
+        launchWrite {
+            val lib = librarian ?: return@launchWrite
             _saveStatus.value = "Restauration de ${slotName(index)}…"
             val set = call(lib, AmplifiProtocol.CMD_LIB_SET_PRESET_FILE, AmplifiProtocol.setPresetFileArgs(body, index), 15_000)
-            if (set == null || set.result != 0) { _saveStatus.value = "Impossible de restaurer ${slotName(index)}"; return@launch }
+            if (set == null || set.result != 0) { _saveStatus.value = "Impossible de restaurer ${slotName(index)}"; return@launchWrite }
             undoBody = null; _undoSlot.value = null
             _saveStatus.value = "${slotName(index)} restauré"
             // The list name may have changed; refresh just that entry.

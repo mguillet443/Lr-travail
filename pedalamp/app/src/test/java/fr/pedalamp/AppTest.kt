@@ -139,7 +139,7 @@ class AppTest {
         rule.onNodeWithTag("knob_DriveState").performTouchInput { swipeUp(centerY, centerY - 80f) }
         val after = vm.amp.value.live.value!!.param("Amp", "DriveState")!!.record.asFloat
         assertTrue("$before -> $after", after > before)
-        rule.runOnIdle { vm.amp.value.save(3, "Essai") ; vm.load(0); vm.load(3) }
+        rule.runOnIdle { vm.setReadOnly(false); vm.amp.value.save(3, "Essai") ; vm.load(0); vm.load(3) }
         assertEquals(after, vm.amp.value.live.value!!.param("Amp", "DriveState")!!.record.asFloat, 1e-6f)
     }
 
@@ -221,6 +221,30 @@ class AppTest {
         rule.runOnIdle { vm.studio.edit { it.retune(fr.pedalamp.tab.Tuning.DROP_D) }; assertEquals(before.hits.map { h -> h.heard }, score().hits.map { h -> h.heard }) }
         System.getenv("SHOTS")?.let { File(it, "essai.musicxml").writeText(before.asMusicXml("Essai")) }
         rule.runOnIdle { vm.studio.closeSheet(); assertNull(vm.studio.sheet.value) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun lectureSeuleCopieEtRestauration() {
+        start()
+        val amp = vm.amp.value
+        val names = amp.presets.value
+        assertTrue(vm.readOnly.value)
+        // Rien ne passe, ni par l'écran ni par un appel direct.
+        rule.runOnIdle { amp.save(5, "Interdit"); amp.rename(6, "Interdit"); assertEquals(names, amp.presets.value); vm.selectTab(Tab.TONE) }
+        rule.onNodeWithText("Enregistrer").performClick()
+        rule.onNodeWithText("Ouvrir les réglages").performClick()
+        rule.onNodeWithTag("copy_now").performScrollTo().performClick()
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3))
+        waitFor { amp.copies.all.value.isNotEmpty() && amp.copyProgress.value == null }
+        shot("protection")
+        rule.onNodeWithTag("read_only").performScrollTo().performClick()
+        rule.onNodeWithText("Désactiver").performClick()
+        rule.runOnIdle { assertFalse(vm.readOnly.value); amp.save(5, "Autre"); amp.rename(6, "Encore"); assertNotEquals(names, amp.presets.value) }
+        rule.onNodeWithTag("copy_open").performScrollTo().performClick()
+        rule.onNodeWithText("Tout restaurer").performClick()
+        rule.onNodeWithText("Restaurer").performClick()
+        rule.runOnIdle { assertEquals(names, amp.presets.value); assertTrue(amp.saveStatus.value!!.startsWith("2 ")) }
+        // Le choix survit au redémarrage, et changer d'ampli ne lève pas la protection.
+        rule.runOnIdle { vm.setReadOnly(true); vm.setDemo(false); vm.setDemo(true); vm.amp.value.save(5, "Interdit"); assertEquals(names, vm.amp.value.presets.value) }
     }
 
     @Test fun entreeDebrancheeLaPriseEstGardee() {

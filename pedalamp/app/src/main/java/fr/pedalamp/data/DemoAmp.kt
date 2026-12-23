@@ -85,6 +85,7 @@ class DemoAmp(private val scope: CoroutineScope) : AmpController {
     override fun symbolName(id: Int) = SYMBOLS.getOrElse(id) { "#$id" }
 
     override fun save(slot: Int, name: String) {
+        if (locked()) return
         val p = live.value ?: return
         undoBody = body(slot); undoSlot.value = slot
         if (name.isNotBlank()) p.name = ascii(name)
@@ -99,6 +100,7 @@ class DemoAmp(private val scope: CoroutineScope) : AmpController {
     }
 
     override fun undoSave() {
+        if (locked()) return
         val slot = undoSlot.value ?: return
         val b = undoBody ?: return
         put(slot, b, PresetCodec.decode(b, SYMBOLS).name)
@@ -106,9 +108,36 @@ class DemoAmp(private val scope: CoroutineScope) : AmpController {
     }
 
     override fun rename(slot: Int, name: String) {
+        if (locked()) return
         val p = PresetCodec.decode(body(slot), SYMBOLS)
         p.name = ascii(name); put(slot, p.encode(), p.name)
         if (loadedFrom.value == slot) { activeTone.value = p.name; live.value?.name = p.name; revision.value++ }
+    }
+
+    private var readOnly = true
+    override fun setReadOnly(on: Boolean) { readOnly = on }
+    private fun locked() = readOnly.also { if (it) saveStatus.value = "Lecture seule : rien n'a été modifié dans l'ampli" }
+
+    override val copies = PresetCopies(null)
+    override val copyProgress = MutableStateFlow<Pair<Int, Int>?>(null)
+
+    override fun copyNow() {
+        if (copyProgress.value != null) return
+        copyProgress.value = 0 to 100
+        scope.launch {
+            val got = (0 until 100).associateWith { i -> copyProgress.value = i to 100; delay(10); CopiedPreset(PresetCodec.decode(body(i), SYMBOLS).name, body(i)) }
+            copies.add(PresetCopy("demo", System.currentTimeMillis(), "demo", got, emptyList()))
+            copyProgress.value = null
+        }
+    }
+
+    override fun restore(copy: PresetCopy, slots: List<Int>) {
+        if (locked()) return
+        val changed = slots.filter { s -> copy.presets[s]?.let { !it.body.contentEquals(body(s)) } == true }
+        changed.forEach { s -> copy.presets.getValue(s).let { put(s, it.body, it.name) } }
+        undoSlot.value = null
+        if (loadedFrom.value in changed && !dirty.value) reload()
+        saveStatus.value = if (changed.isEmpty()) "Rien à restaurer : l'ampli est identique à la copie" else "${changed.size} preset(s) restauré(s) (démo)"
     }
 
     override fun clearSaveStatus() { saveStatus.value = null }

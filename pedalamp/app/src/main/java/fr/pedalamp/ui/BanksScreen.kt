@@ -50,6 +50,7 @@ fun BanksScreen(vm: PedalViewModel, amp: AmpController) {
     val names = remember(presets) { presets.toMap() }
     var query by rememberSaveable { mutableStateOf("") }
     var dialog by remember { mutableStateOf<BankDialog?>(null) }
+    val readOnly by vm.readOnly.collectAsStateWithLifecycle()
     val close = { dialog = null }
     val load: (Int) -> Unit = { s -> if (ready) { if (dirty) dialog = BankDialog.Discard(s) else vm.load(s) } }
 
@@ -124,7 +125,7 @@ fun BanksScreen(vm: PedalViewModel, amp: AmpController) {
 
     when (val d = dialog) {
         null -> {}
-        is BankDialog.Rename -> NameDialog("Renommer ${slotLabel(d.slot)}", d.name, "Renommer", close) { close(); amp.rename(d.slot, it) }
+        is BankDialog.Rename -> if (readOnly) ReadOnlyDialog(vm, close) else NameDialog("Renommer ${slotLabel(d.slot)}", d.name, "Renommer", close) { close(); amp.rename(d.slot, it) }
         is BankDialog.Assign -> ChooserDialog("Banque ${d.bank + 1}, canal ${letter(d.position.coerceIn(0, PER_BANK - 1))}",
             presetChoices(presets, list.slot(d.bank, d.position)) { close(); vm.assign(list.id, d.bank, d.position, it) }, close)
         is BankDialog.Discard -> ConfirmDialog("Changer de preset ?", "Les modifications du son en cours ne sont pas enregistrées et seront perdues.", "Changer", close) { close(); vm.load(d.slot) }

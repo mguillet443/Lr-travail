@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Seules les banques personnelles sont sauvegardées ; le reste est relu depuis l'ampli. -->
+<!-- Seules les banques personnelles et les copies de presets sont sauvegardées ; le reste est relu depuis l'ampli. -->
 <full-backup-content>
-    <include domain="file" path="setlists.json" />
+    <include domain="file" path="setlists.json" /><include domain="file" path="copies/" />
 </full-backup-content>

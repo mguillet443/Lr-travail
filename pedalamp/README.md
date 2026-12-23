@@ -11,6 +11,7 @@ pédalier inspiré du FBV Shortboard MkII. Elle remplace AMPLIFi Remote, qui ne 
 - **Studio** : enregistre en WAV (micro du téléphone, ou ampli branché en USB) et reconnaît accords, notes, tonalité et tempo, sans réseau. Pour le titre d'un morceau, il ouvre la recherche sonore de Google ou Shazam. La reconnaissance n'a été vérifiée que sur des cordes de synthèse, et l'entrée USB n'a pas été essayée.
 - **Tablature et partition** : écrites à partir d'une prise, corrigeables note par note (case, corde, tempo, mesure, accordage), exportables en PDF, texte et MusicXML. Limites : pas de triolets, ni de bends, slides ou hammer-on ; les arpèges qui résonnent et les solos rapides demandent des retouches.
 - **Pédales Bluetooth** : un tourne-page, un clavier ou les boutons de volume peuvent commander le pédalier.
+- **Protection des presets** : lecture seule activée au départ, et copie automatique de tous les presets sur le téléphone à la première connexion, avec restauration vérifiée.
 - **Mode démo** : tout essayer sans ampli.
 
 Android 8.0 ou plus récent. Autorisations : les appareils Bluetooth à proximité, et le micro seulement si vous utilisez le Studio.

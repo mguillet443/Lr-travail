@@ -14,13 +14,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.pedalamp.data.AmpController
 import fr.pedalamp.data.ConnectionState
 import fr.pedalamp.data.HardwareDevice
+import fr.pedalamp.data.PresetCopy
 import fr.pedalamp.pedal.PedalAction
+import fr.pedalamp.pedal.slotLabel
 
 @Composable
 fun SettingsScreen(vm: PedalViewModel, amp: AmpController, hasPermission: Boolean, askPermission: () -> Unit) {
@@ -78,6 +81,8 @@ fun SettingsScreen(vm: PedalViewModel, amp: AmpController, hasPermission: Boolea
             Switch(amp.isDemo, null)
         }
 
+        Protection(vm, amp, ready)
+
         Section("Pédales et touches physiques")
         Text("Un pédalier Bluetooth de type tourne-page, un clavier ou les boutons de volume peuvent commander l'onglet Pédalier. Touchez une action, puis appuyez sur la pédale.",
             Modifier.padding(horizontal = 20.dp, vertical = 4.dp), color = Ink.Dim)
@@ -99,6 +104,67 @@ fun SettingsScreen(vm: PedalViewModel, amp: AmpController, hasPermission: Boolea
             "La liaison Bluetooth reprend le code d'Amplifree (licence Apache 2.0).", Modifier.padding(horizontal = 20.dp), color = Ink.Dim, style = MaterialTheme.typography.bodySmall)
     }
 }
+
+private fun day(t: Long): String = java.text.SimpleDateFormat("d MMMM yyyy 'à' HH:mm", java.util.Locale.FRANCE).format(java.util.Date(t))
+
+@Composable
+private fun Protection(vm: PedalViewModel, amp: AmpController, ready: Boolean) {
+    val readOnly by vm.readOnly.collectAsStateWithLifecycle()
+    val all by amp.copies.all.collectAsStateWithLifecycle()
+    val progress by amp.copyProgress.collectAsStateWithLifecycle()
+    val result by amp.saveStatus.collectAsStateWithLifecycle()
+    var unlocking by remember { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf<PresetCopy?>(null) }
+    var restoring by remember { mutableStateOf<Pair<PresetCopy, List<Int>>?>(null) }
+
+    Section("Protection des presets")
+    Row(Modifier.fillMaxWidth().clickable { if (readOnly) unlocking = true else vm.setReadOnly(true) }.testTag("read_only").padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Lecture seule", style = MaterialTheme.typography.titleMedium)
+            Text(if (readOnly) "Aucun preset de l'ampli ne peut être modifié. Le pédalier et les réglages du son en cours restent utilisables."
+                else "Enregistrer, renommer et restaurer modifient l'ampli.", color = Ink.Dim, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(readOnly, null, Modifier.padding(start = 12.dp))
+    }
+    val last = all.firstOrNull()
+    Line(
+        progress?.let { (i, n) -> "Copie en cours… ${i + 1}/$n" } ?: last?.let { "Dernière copie : ${it.presets.size} presets" } ?: "Aucune copie des presets",
+        if (progress != null) "Restez à portée de l'ampli." else last?.let { c -> day(c.date) + if (c.missing.isEmpty()) "" else ". Non lus : " + c.missing.joinToString { slotLabel(it) } }
+            ?: "Elle se fait seule à la première connexion, sans rien écrire dans l'ampli."
+    )
+    progress?.let { (i, n) -> LinearProgressIndicator({ i / n.toFloat() }, Modifier.fillMaxWidth().padding(horizontal = 20.dp)) }
+    Row {
+        OutlinedButton({ amp.copyNow() }, Modifier.padding(start = 20.dp, top = 8.dp, end = 8.dp).testTag("copy_now"), enabled = ready && progress == null) { Text("Copier maintenant") }
+        if (last != null) TextButton({ if (all.size == 1) open = last else choosing = true }, Modifier.padding(top = 8.dp).testTag("copy_open")) { Text("Voir et restaurer") }
+    }
+    result?.let { s ->
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(s, Modifier.weight(1f)); TextButton({ amp.clearSaveStatus() }) { Text("OK") }
+        }
+    }
+
+    if (unlocking) ConfirmDialog("Désactiver la lecture seule ?",
+        (if (last == null) "Aucune copie de vos presets n'existe encore : faites-la d'abord. " else "Vos presets sont copiés sur le téléphone. ") +
+            "Vous pourrez enregistrer et renommer dans l'ampli. Commencez par un preset sans importance.",
+        "Désactiver", { unlocking = false }) { unlocking = false; vm.setReadOnly(false) }
+    if (choosing) ChooserDialog("Copies des presets", all.map { c -> Choice(day(c.date), "${c.presets.size} presets") { choosing = false; open = c } }) { choosing = false }
+    open?.let { c ->
+        ChooserDialog("Copie du ${day(c.date)}", listOf(Choice("Tout restaurer", "Seulement les presets qui ont changé") { open = null; restoring = c to c.presets.keys.toList() }) +
+            c.presets.map { (i, p) -> Choice("${slotLabel(i)}  ${p.name}", null) { open = null; restoring = c to listOf(i) } }) { open = null }
+    }
+    restoring?.let { (c, slots) ->
+        val what = slots.singleOrNull()?.let { "${slotLabel(it)} redeviendra « ${c.presets.getValue(it).name} »." } ?: "Tous les presets de l'ampli redeviendront ceux du ${day(c.date)}. Ce que vous avez enregistré depuis sera remplacé."
+        if (readOnly) ReadOnlyDialog(vm) { restoring = null }
+        else ConfirmDialog("Restaurer ?", what, "Restaurer", { restoring = null }) { restoring = null; amp.restore(c, slots) }
+    }
+}
+
+/** Dit pourquoi l'action est bloquée et où changer cela. */
+@Composable
+fun ReadOnlyDialog(vm: PedalViewModel, onDismiss: () -> Unit) = ConfirmDialog(
+    "Lecture seule activée", "Les presets de l'ampli sont protégés. Pour les modifier, désactivez la lecture seule dans les réglages.", "Ouvrir les réglages", onDismiss
+) { onDismiss(); vm.openSettings(true) }
 
 private fun keyName(code: Int): String = when (code) {
     KeyEvent.KEYCODE_VOLUME_UP -> "Volume +"
