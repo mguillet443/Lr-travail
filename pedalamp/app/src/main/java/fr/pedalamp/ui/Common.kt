@@ -1,5 +1,6 @@
 package fr.pedalamp.ui
 
+import fr.pedalamp.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,8 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
@@ -29,9 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /** Affiche « 7,5 » sur 10 pour un bouton ordinaire, la valeur brute sinon. */
 fun dial(v: Float, range: ClosedFloatingPointRange<Float>, scale: Float = 10f): String {
@@ -44,7 +43,7 @@ fun dial(v: Float, range: ClosedFloatingPointRange<Float>, scale: Float = 10f): 
 @Composable
 fun Knob(
     label: String, value: Float, range: ClosedFloatingPointRange<Float>, color: Color, enabled: Boolean,
-    modifier: Modifier = Modifier, scale: Float = 10f, ink: Color = Ink.Text, onChange: (Float) -> Unit = {}, onDone: (Float) -> Unit
+    modifier: Modifier = Modifier, scale: Float = 10f, ink: Color = Ink.Text, kind: Int = R.drawable.knob_metal, onChange: (Float) -> Unit = {}, onDone: (Float) -> Unit
 ) {
     var held by remember { mutableStateOf<Float?>(null) }
     val shown = held ?: value
@@ -79,19 +78,9 @@ fun Knob(
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Canvas(Modifier.size(76.dp)) {
+        Canvas(Modifier.size(76.dp).graphicsLayer()) {
             val frac = ((shown - range.start) / span).coerceIn(0f, 1f)
-            val r = size.width / 2
-            fun dir(f: Float) = Math.toRadians((135 + 270 * f).toDouble()).let { Offset(cos(it).toFloat(), sin(it).toFloat()) }
-            // Graduations sérigraphiées, de 0 à 10.
-            for (i in 0..10) { val d = dir(i / 10f); drawLine(ink.copy(alpha = if (enabled) 1f else .4f), center + d * (r * .84f), center + d * (r * if (i % 5 == 0) 1f else .94f), (if (i % 5 == 0) 2.5f else 1.5f).dp.toPx()) }
-            val k = r * .72f
-            drawCircle(Color(0x80000000), k * 1.04f, center + Offset(k * .06f, k * .14f))
-            // Jupe crantée, puis capuchon.
-            drawCircle(Color(0xFF0D0C0B), k)
-            for (i in 0 until 24) { val a = i * Math.PI / 12; val d = Offset(cos(a).toFloat(), sin(a).toFloat()); drawLine(Color(0xFF3B3733), center + d * (k * .84f), center + d * (k * .98f), 1.5.dp.toPx()) }
-            drawCircle(Brush.linearGradient(listOf(Color(0xFF55504A), Color(0xFF171513)), center - Offset(k, k) * .6f, center + Offset(k, k) * .6f), k * .78f)
-            drawLine(if (enabled) (if (held != null) color else Color(0xFFFBF6EA)) else Ink.Dim, center + dir(frac) * (k * .12f), center + dir(frac) * (k * .96f), 3.5.dp.toPx())
+            potard(kind, center, size.width / 2, frac, ink, held != null, enabled)
         }
         Text(text, style = MaterialTheme.typography.titleSmall, color = ink)
         Text(label, style = MaterialTheme.typography.labelMedium, color = ink, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)

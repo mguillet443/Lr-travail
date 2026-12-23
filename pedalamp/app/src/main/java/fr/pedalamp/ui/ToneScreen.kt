@@ -1,6 +1,14 @@
 package fr.pedalamp.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.style.TextAlign
+import fr.pedalamp.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -27,7 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -124,9 +131,9 @@ fun ToneScreen(vm: PedalViewModel, amp: AmpController) {
         }
 
         // ---- la chaîne ----
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp), Alignment.Bottom) {
-            chain.forEach { b -> ChainTile(b, Chain.isOn(blocks, b.symbol), b.symbol == shown.symbol) { selected = b.symbol } }
-            blocks.firstOrNull { it.symbol == Chain.ROUTING }?.let { r -> ChainTile(r, null, r.symbol == shown.symbol) { selected = r.symbol } }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 36.dp, vertical = 10.dp), Arrangement.spacedBy(TILE_GAP), Alignment.Bottom) {
+            chain.forEachIndexed { i, b -> ChainTile(b, Chain.isOn(blocks, b.symbol), b.symbol == shown.symbol, i) { selected = b.symbol } }
+            blocks.firstOrNull { it.symbol == Chain.ROUTING }?.let { r -> ChainTile(r, null, r.symbol == shown.symbol, chain.size) { selected = r.symbol } }
         }
 
         // ---- le bloc choisi ----
@@ -155,22 +162,65 @@ fun ToneScreen(vm: PedalViewModel, amp: AmpController) {
     if (saving) SaveDialog(p.name, slot ?: 0, presets, { saving = false }) { s, n -> saving = false; amp.save(s, n) }
 }
 
+private val TILE_GAP = 36.dp
+
+/** Un maillon de la chaîne, tel qu'on le verrait posé là : pédale, pédale d'expression, ampli ou baffle. */
 @Composable
-private fun ChainTile(b: PresetCodec.Block, on: Boolean?, selected: Boolean, onClick: () -> Unit) {
-    val c = blockColor(b.symbol)
-    val ink = if (b.symbol == Chain.ROUTING) Ink.Text else if (on == false) lerp(c, Color.White, .45f) else Ink.OnRed
+private fun ChainTile(b: PresetCodec.Block, on: Boolean?, selected: Boolean, index: Int, onClick: () -> Unit) {
+    val look = look(b.symbol)
+    val dark = on == false
+    val ink = if (dark) Color(0xFFE9E0CC) else look.ink
+    val model = if (b.symbol == Chain.ROUTING) "Dosages" else b.flow?.let { ModelNames.name(it) }.orEmpty()
+    val cab = b.symbol.endsWith("Cab")
+    val h = 122.dp
+    val w = when { b.symbol == "Amp" -> 142.dp; cab -> h; b.symbol == "Wah" || b.symbol == "VolumePedal" -> 58.dp; else -> 84.dp }
     Column(
-        Modifier.width(108.dp).height(if (selected) 92.dp else 80.dp).enamel(if (on == false) unlit(c) else if (b.symbol == Chain.ROUTING) Ink.PlateHigh else c, 7.dp).clip(PlateShape)
-            .clickable(role = Role.Tab, onClick = onClick)
-            .semantics { if (on != null) stateDescription = if (on) "Allumé" else "Éteint" }.testTag("tile_${b.symbol}").padding(8.dp)
+        Modifier.width(w).clickable(remember { MutableInteractionSource() }, null, role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected; if (on != null) stateDescription = if (on) "Allumé" else "Éteint" }.testTag("tile_${b.symbol}"),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(Chain.name(b.symbol).uppercase(), Modifier.weight(1f), fontFamily = Stencil, fontWeight = FontWeight.Black, fontSize = 17.sp, lineHeight = 18.sp, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (on != null) Led(on, lampColor(b.symbol))
+        Box(Modifier.size(w, h).patched(if (index == 0) null else TILE_GAP, 30.dp, index)) {
+            when {
+                b.symbol == "Amp" || cab -> {
+                    Image(Sprites[if (cab) R.drawable.tile_cab else R.drawable.tile_amp], null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, alpha = if (dark) .5f else 1f)
+                    if (on != null) Led(on, lampColor(b.symbol), Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 12.dp))
+                }
+                w == 58.dp -> {
+                    Box(Modifier.fillMaxSize().nine(TreadleTop, 7.8.dp, dark))
+                    if (on != null) Led(on, Ink.Red, Modifier.align(Alignment.TopCenter).offset(y = (-3).dp))
+                }
+                else -> Column(Modifier.fillMaxSize().nine(look.box, 11.dp, dark).padding(horizontal = 6.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val knobs = b.params.filter { it.isFloat && it.record.asFloat in 0f..1f }.take(3).map { it.record.asFloat }
+                    if (knobs.isNotEmpty()) Canvas(Modifier.fillMaxWidth().height(25.dp)) {
+                        val step = size.width / knobs.size; val r = minOf(step / 2, size.height / 2)
+                        knobs.forEachIndexed { i, v -> potard(look.knob, Offset(step * (i + .5f), center.y), r, v, ink, enabled = !dark, ticks = 4) }
+                    }
+                    val type = (72f / (model.split(' ').maxOf { it.length }.coerceAtLeast(1) * .5f)).coerceIn(10f, 15.5f)
+                    Text(model.uppercase(), Modifier.weight(1f).padding(top = 3.dp), color = ink, fontFamily = Stencil, fontWeight = FontWeight.Black, fontSize = type.sp, lineHeight = (type * 1.02f).sp,
+                        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        if (on != null) Led(on, Ink.Red) else Spacer(Modifier.width(14.dp))
+                        Footswitch(42.dp, false); Spacer(Modifier.width(14.dp))
+                    }
+                }
+            }
         }
-        Spacer(Modifier.weight(1f))
-        Text(if (b.symbol == Chain.ROUTING) "Dosages, routage" else b.flow?.let { ModelNames.name(it) }.orEmpty(),
-            style = MaterialTheme.typography.labelSmall, color = ink, lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.height(32.dp).wrapContentWidth(unbounded = true), Alignment.BottomCenter) {
+            if (selected) Tape(Chain.name(b.symbol), index + 60, size = 14.sp)
+            else Text(Chain.name(b.symbol), Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.labelMedium, color = Ink.Dim, maxLines = 1)
+        }
+    }
+}
+
+/** Le matériel du bloc en grand : une pédale peinte, ou l'ampli et sa façade dorée. */
+@Composable
+private fun Housing(block: String, content: @Composable ColumnScope.() -> Unit) {
+    if (block != "Amp" && !block.endsWith("Cab")) Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().nine(look(block).box, 14.dp).padding(horizontal = 20.dp, vertical = 18.dp), content = content)
+    else Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().nine(AmpFront, 15.dp).padding(18.dp)) {
+        Column(Modifier.fillMaxWidth().nine(PlateGold, 14.dp).padding(horizontal = 14.dp, vertical = 10.dp), content = content)
+        Box(Modifier.fillMaxWidth().height(120.dp), Alignment.Center) {
+            Text("PédalAmp", Modifier.nine(BlackBox, 6.dp).padding(horizontal = 18.dp, vertical = 6.dp), color = Color(0xFFE2BE6A), fontFamily = Marker, fontSize = 22.sp)
+        }
     }
 }
 
@@ -178,10 +228,12 @@ private fun ChainTile(b: PresetCodec.Block, on: Boolean?, selected: Boolean, onC
 @Composable
 private fun BlockPanel(b: PresetCodec.Block, on: Boolean?, info: Map<String, ParamInfo>, amp: AmpController, ready: Boolean, onModel: () -> Unit, onToggle: () -> Unit) {
     val routing = b.symbol == Chain.ROUTING
-    val color = if (routing) Ink.PlateHigh else blockColor(b.symbol)
-    val ink = if (routing) Ink.Text else Ink.OnRed
+    val color = blockColor(b.symbol)
+    val amplifier = b.symbol == "Amp" || b.symbol.endsWith("Cab")
+    val look = look(b.symbol)
+    val ink = if (amplifier) Ink.OnRed else look.ink
     CompositionLocalProvider(LocalContentColor provides ink) {
-    Column(Modifier.fillMaxWidth().enamel(color, 9.dp).screws().padding(horizontal = 20.dp, vertical = 18.dp)) {
+    Housing(b.symbol) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(Chain.name(b.symbol).uppercase(), fontFamily = Stencil, fontWeight = FontWeight.Black, fontSize = 38.sp, lineHeight = 39.sp)
@@ -200,7 +252,7 @@ private fun BlockPanel(b: PresetCodec.Block, on: Boolean?, info: Map<String, Par
                 }
             }
         }
-        if (on != null) Switch(on, { onToggle() }, Modifier.testTag("block_switch").semantics { contentDescription = "Allumer ${Chain.name(b.symbol)}" }, enabled = ready, color = lampColor(b.symbol))
+        if (on != null) FootToggle(on, ready, Ink.Red, Modifier.testTag("block_switch").semantics { contentDescription = "Allumer ${Chain.name(b.symbol)}" }, onToggle)
     }
 
     val params = b.params.filter { !(routing && (it.name.endsWith("EnableState") || it.name.endsWith("MixTypeState"))) }
@@ -214,7 +266,7 @@ private fun BlockPanel(b: PresetCodec.Block, on: Boolean?, info: Map<String, Par
             key(b.symbol, b.flow, p.name) {
                 val r = rangeOf(p)
                 val set: (Float) -> Unit = { amp.setFloat(b.symbol, p.name, it) }
-                Knob(Chain.param(p.name), p.record.asFloat, r ?: (p.record.asFloat..p.record.asFloat + 1f), color, ready && r != null, Modifier.width(96.dp).testTag("knob_${p.name}"), ink = ink, onChange = set, onDone = set)
+                Knob(Chain.param(p.name), p.record.asFloat, r ?: (p.record.asFloat..p.record.asFloat + 1f), color, ready && r != null, Modifier.width(96.dp).testTag("knob_${p.name}"), ink = ink, kind = if (amplifier) R.drawable.knob_metal else look.knob, onChange = set, onDone = set)
             }
         }
     }

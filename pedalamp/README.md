@@ -50,3 +50,8 @@ JDK 17 ou plus et SDK Android 36.1.
 | Preset | environ 1,2 Ko : toute la chaîne de signal, indexée par la table de symboles lue dans l'ampli | `PresetCodec.kt` |
 
 Voir `NOTICE.md` pour l'origine du code et `TONE_FORMAT.md` pour les fichiers de sons.
+
+## Visuels
+
+Pédales, ampli, potards, jacks et voyants sont modélisés et rendus par `art/render.py` (Blender, `pip install bpy pillow`),
+sans photo ni logo de marque. `python art/render.py app/src/main/res/drawable-nodpi [noms…]` les refait.

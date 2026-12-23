@@ -141,7 +141,7 @@ private fun SlotTile(letter: Char, name: String?, active: Boolean, dim: Boolean,
     val fg = if (active) Ink.OnRed else if (name == null || dim) Ink.Dim else Ink.Text
     var menu by remember { mutableStateOf(false) }
     Row(
-        modifier.height(60.dp).enamel(if (active) Ink.Red else Ink.Plate).clip(PlateShape)
+        modifier.height(60.dp).nine(if (active) RedBox else BlackBox, 7.dp, dark = !active).clip(PlateShape)
             .clickable(onClick = onClick).padding(start = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

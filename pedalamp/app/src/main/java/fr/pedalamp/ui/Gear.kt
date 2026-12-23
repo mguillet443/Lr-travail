@@ -61,7 +61,8 @@ private val tolex: ImageBitmap by lazy {
     Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888).asImageBitmap()
 }
 
-fun Modifier.tolex(): Modifier = background(ShaderBrush(ImageShader(tolex, TileMode.Repeated, TileMode.Repeated)))
+private val tolexBrush by lazy { ShaderBrush(ImageShader(tolex, TileMode.Repeated, TileMode.Repeated)) }
+fun Modifier.tolex(): Modifier = background(tolexBrush)
 
 /** Tôle peinte : arête claire en haut, ombre en bas. */
 fun Modifier.enamel(color: Color, radius: Dp = 4.dp): Modifier = drawBehind {
@@ -71,44 +72,8 @@ fun Modifier.enamel(color: Color, radius: Dp = 4.dp): Modifier = drawBehind {
     drawRoundRect(Brush.verticalGradient(listOf(lerp(color, Color.White, .06f), color, lerp(color, Color.Black, .14f))), Offset(0f, e * .6f), Size(size.width, size.height - e * 1.6f), r)
 }
 
-/** Creux noir d'un afficheur. */
-fun Modifier.recess(): Modifier = drawBehind {
-    val r = CornerRadius(4.dp.toPx())
-    drawRoundRect(Color(0xFF34302C), cornerRadius = r)
-    drawRoundRect(Color(0xFF060505), size = Size(size.width, size.height - 1.5.dp.toPx()), cornerRadius = r)
-}
-
-fun Modifier.screws(): Modifier = drawBehind {
-    val r = 4.5.dp.toPx(); val m = 11.dp.toPx()
-    listOf(Offset(m, m) to .5f, Offset(size.width - m, m) to 1.9f, Offset(m, size.height - m) to 1.2f, Offset(size.width - m, size.height - m) to 2.6f).forEach { (c, a) ->
-        drawCircle(Color(0x66000000), r * 1.25f, c + Offset(0f, r * .2f))
-        drawCircle(Brush.linearGradient(listOf(Color(0xFFE4E0D8), Color(0xFF77726A)), c - Offset(r, r), c + Offset(r, r)), r, c)
-        val d = Offset(cos(a), sin(a)) * (r * .72f)
-        drawLine(Color(0xFF2B2825), c - d, c + d, 1.4.dp.toPx())
-    }
-}
-
-/** Interrupteur au pied : écrou à six pans et poussoir chromé. */
-@Composable
-fun Footswitch(size: Dp, pressed: Boolean) = Canvas(Modifier.size(size)) {
-    val c = center; val r = this.size.minDimension / 2
-    drawCircle(Color(0x73000000), r * .98f, c + Offset(0f, r * .07f))
-    val hex = Path().apply { for (i in 0..5) { val a = (PI / 3 * i + .26).toFloat(); val p = c + Offset(cos(a), sin(a)) * (r * .96f); if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }; close() }
-    drawPath(hex, Brush.linearGradient(listOf(Color(0xFFD9D5CC), Color(0xFF6A665F)), Offset.Zero, Offset(this.size.width, this.size.height)))
-    drawPath(hex, Color(0x80000000), style = Stroke(1.dp.toPx()))
-    drawCircle(Color(0xFF1B1917), r * .72f)
-    val d = r * if (pressed) .58f else .66f
-    drawCircle(Brush.linearGradient(listOf(Color(0xFFFBF9F4), Color(0xFFA7A298), Color(0xFF5B5751)), c - Offset(d, d) * .8f, c + Offset(d, d) * .8f), d)
-    drawCircle(Brush.linearGradient(listOf(Color(0xFF8E897F), Color(0xFFE9E5DB)), c - Offset(d, d) * .6f, c + Offset(d, d) * .6f), d * .72f)
-    if (pressed) drawCircle(Color(0x40000000), d)
-}
-
-/** Voyant bombé, avec son halo quand il est allumé. */
-fun DrawScope.jewel(c: Offset, r: Float, on: Boolean, color: Color) {
-    if (on) drawCircle(Brush.radialGradient(listOf(color.copy(alpha = .75f), color.copy(alpha = 0f)), c, r * 2.6f), r * 2.6f, c)
-    drawCircle(Color(0xFF12100F), r * 1.22f, c)
-    drawCircle(Brush.radialGradient(if (on) listOf(Color.White, color, lerp(color, Color.Black, .25f)) else listOf(lerp(color, Color.Black, .6f), lerp(color, Color.Black, .82f)), c - Offset(r, r) * .3f, r * 1.4f), r, c)
-}
+/** Afficheur encastré dans son cadre de métal. */
+fun Modifier.recess(): Modifier = nine(Bezel, 9.dp)
 
 @Composable
 fun Led(on: Boolean, color: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(14.dp)) { jewel(center, 5.dp.toPx(), on, color) }

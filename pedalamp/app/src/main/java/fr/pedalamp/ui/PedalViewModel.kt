@@ -90,6 +90,9 @@ class PedalViewModel @JvmOverloads constructor(app: Application, audio: AudioBac
     private var tunerJob: Job? = null
 
     init {
+        Sprites.init(app)
+        viewModelScope.launch(Dispatchers.Default) { Sprites.preload() }
+
         _amp.value.setReadOnly(_readOnly.value)
         viewModelScope.launch {
             combine(currentSlot, setlist) { slot, list -> slot to list }.collect { (slot, list) ->

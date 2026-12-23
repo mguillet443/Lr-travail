@@ -11,8 +11,8 @@ android {
     applicationId = "fr.pedalamp"
     minSdk = 26
     targetSdk = 36
-    versionCode = 5
-    versionName = "1.4.0"
+    versionCode = 6
+    versionName = "1.5.0"
   }
 
   // Clé de développement versionnée exprès (elle n'a rien de secret) : tous les APK construits depuis

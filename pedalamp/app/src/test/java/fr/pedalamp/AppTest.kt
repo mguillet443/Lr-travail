@@ -111,6 +111,7 @@ class AppTest {
         start()
         shot("pedalier-portrait")
         rule.onNodeWithTag("tab_TONE").performClick()
+        rule.onNodeWithTag("tile_Amp").performScrollTo(); shot("effets-ampli")
         rule.onNodeWithTag("tile_FX3").performScrollTo().performClick()
         rule.onNodeWithTag("knob_FeedbackState").assertExists()
         shot("effets")

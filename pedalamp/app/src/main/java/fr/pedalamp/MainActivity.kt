@@ -38,6 +38,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.pedalamp.ui.*
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import fr.pedalamp.ui.Button
 
 class MainActivity : ComponentActivity() {
@@ -96,8 +98,9 @@ fun App(vm: PedalViewModel, hasPermission: Boolean, askPermission: () -> Unit, s
     var full by rememberSaveable { mutableStateOf(false) }
     val onPedals = tab == Tab.PEDALS && !settings
     val immersive = full && onPedals
-    val studio by vm.studio.state.collectAsStateWithLifecycle()
-    val awake = onPedals || studio.active
+    // Le niveau d'entrée change vingt fois par seconde : seul « en marche ou non » doit redessiner l'application.
+    val listening by remember(vm) { vm.studio.state.map { it.active }.distinctUntilChanged() }.collectAsStateWithLifecycle(false)
+    val awake = onPedals || listening
     LaunchedEffect(awake, immersive) { stage(awake, immersive) }
     BackHandler(settings) { vm.openSettings(false) }
     BackHandler(immersive) { full = false }
