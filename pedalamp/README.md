@@ -8,10 +8,11 @@ pédalier inspiré du FBV Shortboard MkII. Elle remplace AMPLIFi Remote, qui ne 
 - **Effets** : chaîne de signal, choix des modèles, tous les réglages, enregistrement dans l'ampli avec annulation.
 - **Banques** : les presets de l'ampli par banques de quatre, et vos propres listes, gardées sur le téléphone.
 - **Accordeur** : celui de l'ampli, sans micro.
+- **Studio** : enregistre en WAV (micro du téléphone, ou ampli branché en USB) et reconnaît accords, notes, tonalité et tempo, sans réseau. Pour le titre d'un morceau, il ouvre la recherche sonore de Google ou Shazam. La reconnaissance n'a été vérifiée que sur des cordes de synthèse, et l'entrée USB n'a pas été essayée.
 - **Pédales Bluetooth** : un tourne-page, un clavier ou les boutons de volume peuvent commander le pédalier.
 - **Mode démo** : tout essayer sans ampli.
 
-Android 8.0 ou plus récent. Seule autorisation demandée : les appareils Bluetooth à proximité.
+Android 8.0 ou plus récent. Autorisations : les appareils Bluetooth à proximité, et le micro seulement si vous utilisez le Studio.
 
 ## Utilisation
 

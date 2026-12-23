@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -45,6 +46,12 @@ class MainActivity : ComponentActivity() {
     /** Les pédaliers Bluetooth arrivent comme des touches de clavier : on les prend avant l'interface. */
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean = vm.onKey(event) || super.dispatchKeyEvent(event)
+
+    /** Android coupe le micro d'une application en arrière-plan : mieux vaut une prise finie qu'une prise de silence. */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) vm.studio.stop()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,6 +81,7 @@ private fun icon(t: Tab) = when (t) {
     Tab.TONE -> Icons.Default.Tune
     Tab.BANKS -> Icons.Default.LibraryMusic
     Tab.TUNER -> Icons.Default.GraphicEq
+    Tab.STUDIO -> Icons.Default.Mic
 }
 
 @Composable
@@ -84,7 +92,9 @@ fun App(vm: PedalViewModel, hasPermission: Boolean, askPermission: () -> Unit, s
     var full by rememberSaveable { mutableStateOf(false) }
     val onPedals = tab == Tab.PEDALS && !settings
     val immersive = full && onPedals
-    LaunchedEffect(onPedals, immersive) { stage(onPedals, immersive) }
+    val studio by vm.studio.state.collectAsStateWithLifecycle()
+    val awake = onPedals || studio.active
+    LaunchedEffect(awake, immersive) { stage(awake, immersive) }
     BackHandler(settings) { vm.openSettings(false) }
     BackHandler(immersive) { full = false }
     val states = rememberSaveableStateHolder()
@@ -118,6 +128,7 @@ fun App(vm: PedalViewModel, hasPermission: Boolean, askPermission: () -> Unit, s
                                 Tab.PEDALS -> PedalboardScreen(vm, amp, full) { full = !full }
                                 Tab.TONE -> ToneScreen(vm, amp)
                                 Tab.BANKS -> BanksScreen(vm, amp)
+                                Tab.STUDIO -> StudioScreen(vm)
                                 Tab.TUNER -> {
                                     val note by amp.tunerNote.collectAsStateWithLifecycle()
                                     val ready by amp.ready.collectAsStateWithLifecycle()

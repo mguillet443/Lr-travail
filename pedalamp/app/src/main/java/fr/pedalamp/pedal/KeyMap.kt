@@ -8,7 +8,7 @@ enum class PedalAction(val label: String) {
     BANK_DOWN("Banque −"), BANK_UP("Banque +"),
     A("Canal A"), B("Canal B"), C("Canal C"), D("Canal D"),
     FX1("Effet 1"), FX2("Effet 2"), FX3("Effet 3"), FX4("Effet 4"), FX5("Effet 5"),
-    TUNER("Accordeur")
+    TUNER("Accordeur"), RECORD("Enregistrer / arrêter")
 }
 
 /**

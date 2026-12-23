@@ -5,6 +5,9 @@ import android.content.Context
 import android.view.KeyEvent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import fr.pedalamp.audio.AndroidAudio
+import fr.pedalamp.audio.AudioBackend
+import fr.pedalamp.audio.Studio
 import fr.pedalamp.data.AmpController
 import fr.pedalamp.data.BluetoothAmp
 import fr.pedalamp.data.DemoAmp
@@ -32,13 +35,14 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.util.UUID
 
-enum class Tab(val label: String) { PEDALS("Pédalier"), TONE("Effets"), BANKS("Banques"), TUNER("Accordeur") }
+enum class Tab(val label: String) { PEDALS("Pédalier"), TONE("Effets"), BANKS("Banques"), TUNER("Accordeur"), STUDIO("Studio") }
 
 /** Blocs que porte l'interrupteur d'effet n° i du pédalier, au départ. */
 private val DEFAULT_FX = listOf("FX1", "FX2", "FX3", "FX4", "Wah")
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class PedalViewModel(app: Application) : AndroidViewModel(app) {
+class PedalViewModel @JvmOverloads constructor(app: Application, audio: AudioBackend = AndroidAudio(app)) : AndroidViewModel(app) {
+    val studio = Studio(audio, File(app.filesDir, "prises"), viewModelScope)
     private val prefs = app.getSharedPreferences("pedalier", Context.MODE_PRIVATE)
     private val store = SetlistStore(File(app.filesDir, "setlists.json"))
     private val real = BluetoothAmp(app)
@@ -90,7 +94,7 @@ class PedalViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- navigation ----
 
-    fun selectTab(t: Tab) { _settings.value = false; _tab.value = t; _tuner.value = false; applyTuner() }
+    fun selectTab(t: Tab) { _settings.value = false; _tab.value = t; _tuner.value = false; applyTuner(); if (t != Tab.STUDIO) studio.stopListening() }
     fun openSettings(open: Boolean) { _settings.value = open; _learning.value = null; applyTuner() }
     fun toggleTuner() { _tuner.value = !_tuner.value; applyTuner() }
 
@@ -128,6 +132,9 @@ class PedalViewModel(app: Application) : AndroidViewModel(app) {
         step.load?.let { load(it) }
     }
 
+    /** La prise continue quand on change d'onglet : on peut jouer du pédalier en s'enregistrant. */
+    fun toggleRecord() = studio.toggleRecord(_amp.value.activeTone.value)
+
     fun load(slot: Int) = _amp.value.load(slot, nameOf(slot))
     fun press(position: Int) = apply(PedalLogic.press(_pedal.value, setlist.value, position))
     fun bank(delta: Int) { _pedal.update { PedalLogic.moveBank(it, setlist.value, delta) } }
@@ -163,6 +170,7 @@ class PedalViewModel(app: Application) : AndroidViewModel(app) {
             PedalAction.FX4 -> toggleFx(3)
             PedalAction.FX5 -> toggleFx(4)
             PedalAction.TUNER -> toggleTuner()
+            PedalAction.RECORD -> toggleRecord()
         }
     }
 
@@ -218,5 +226,5 @@ class PedalViewModel(app: Application) : AndroidViewModel(app) {
     fun addBank(id: String) = edit(id) { it.addBank() }
     fun removeBank(id: String, bank: Int) = edit(id) { it.removeBank(bank) }
 
-    override fun onCleared() { _amp.value.tuner(false); real.close(); super.onCleared() }
+    override fun onCleared() { studio.close(); _amp.value.tuner(false); real.close(); super.onCleared() }
 }

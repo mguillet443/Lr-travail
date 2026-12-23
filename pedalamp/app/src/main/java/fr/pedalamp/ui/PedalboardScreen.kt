@@ -102,6 +102,7 @@ fun PedalboardScreen(vm: PedalViewModel, amp: AmpController, fullscreen: Boolean
                     }
                 }
             }
+            RecordButton(vm)
             IconToggleButton(editing, { editing = it }, Modifier.testTag("edit_mode")) {
                 Icon(Icons.Default.Edit, if (editing) "Terminer l'affectation" else "Affecter les interrupteurs", tint = if (editing) Ink.Red else LocalContentColor.current)
             }
