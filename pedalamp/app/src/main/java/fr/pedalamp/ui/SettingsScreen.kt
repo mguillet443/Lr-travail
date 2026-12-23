@@ -42,7 +42,7 @@ fun SettingsScreen(vm: PedalViewModel, amp: AmpController, hasPermission: Boolea
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
         Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ vm.openSettings(false) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour") }
-            Text("Réglages et connexion", style = MaterialTheme.typography.titleLarge)
+            ScreenTitle("Réglages")
         }
 
         Section("Ampli")
@@ -180,7 +180,7 @@ private fun keyName(code: Int): String = when (code) {
 }
 
 @Composable
-private fun Section(title: String) { HorizontalDivider(Modifier.padding(top = 16.dp)); Text(title, Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, color = Ink.Red) }
+private fun Section(title: String) { Text(title.uppercase(), Modifier.padding(start = 20.dp, top = 28.dp, bottom = 4.dp), style = MaterialTheme.typography.headlineSmall) }
 
 @Composable
 private fun Line(text: String, detail: String?) = Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {

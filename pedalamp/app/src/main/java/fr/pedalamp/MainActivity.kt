@@ -1,5 +1,13 @@
 package fr.pedalamp
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color as Paint
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
@@ -17,12 +25,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,6 +38,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.pedalamp.ui.*
+import fr.pedalamp.ui.Button
 
 class MainActivity : ComponentActivity() {
     private val vm: PedalViewModel by viewModels()
@@ -76,12 +79,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun icon(t: Tab) = when (t) {
-    Tab.PEDALS -> Icons.Default.GridView
-    Tab.TONE -> Icons.Default.Tune
-    Tab.BANKS -> Icons.Default.LibraryMusic
-    Tab.TUNER -> Icons.Default.GraphicEq
-    Tab.STUDIO -> Icons.Default.Mic
+/** Un onglet : son nom au pochoir ; celui qui est ouvert porte un bout de gaffer. */
+@Composable
+private fun NavLabel(t: Tab, on: Boolean, modifier: Modifier, onClick: () -> Unit) = Box(
+    modifier.heightIn(min = 52.dp).selectable(on, role = Role.Tab, onClick = onClick).testTag("tab_${t.name}"), Alignment.Center
+) {
+    if (on) Tape(t.label, t.ordinal + 40, size = 14.sp)
+    else Text(t.label.uppercase(), color = Ink.Dim, fontFamily = Stencil, fontWeight = FontWeight.Black, fontSize = 17.sp, maxLines = 1)
 }
 
 @Composable
@@ -99,26 +103,21 @@ fun App(vm: PedalViewModel, hasPermission: Boolean, askPermission: () -> Unit, s
     BackHandler(immersive) { full = false }
     val states = rememberSaveableStateHolder()
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().tolex()) {
         val rail = maxWidth > maxHeight || maxWidth >= 600.dp
         val bars = !immersive && !settings
         Scaffold(
+            containerColor = Paint.Transparent, contentColor = Ink.Text,
             contentWindowInsets = if (immersive) WindowInsets.displayCutout else WindowInsets.safeDrawing,
             bottomBar = {
-                if (bars && !rail) NavigationBar {
-                    Tab.entries.forEach { t ->
-                        NavigationBarItem(t == tab, { vm.selectTab(t) }, { Icon(icon(t), null) }, Modifier.testTag("tab_${t.name}"), label = { Text(t.label) })
-                    }
+                if (bars && !rail) Row(Modifier.fillMaxWidth().background(Ink.Case).navigationBarsPadding().height(60.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+                    Tab.entries.forEach { t -> NavLabel(t, t == tab, Modifier.weight(1f)) { vm.selectTab(t) } }
                 }
             }
         ) { pad ->
             Row(Modifier.padding(pad).consumeWindowInsets(pad)) {
-                if (bars && rail) NavigationRail(windowInsets = WindowInsets(0)) {
-                    Spacer(Modifier.weight(1f))
-                    Tab.entries.forEach { t ->
-                        NavigationRailItem(t == tab, { vm.selectTab(t) }, { Icon(icon(t), null) }, Modifier.testTag("tab_${t.name}"), label = { Text(t.label) })
-                    }
-                    Spacer(Modifier.weight(1f))
+                if (bars && rail) Column(Modifier.width(104.dp).fillMaxHeight().padding(vertical = 8.dp).selectableGroup(), Arrangement.SpaceEvenly) {
+                    Tab.entries.forEach { t -> NavLabel(t, t == tab, Modifier.fillMaxWidth()) { vm.selectTab(t) } }
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     key(amp) {

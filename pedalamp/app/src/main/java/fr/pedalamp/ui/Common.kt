@@ -2,13 +2,11 @@ package fr.pedalamp.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -21,8 +19,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
@@ -48,7 +44,7 @@ fun dial(v: Float, range: ClosedFloatingPointRange<Float>, scale: Float = 10f): 
 @Composable
 fun Knob(
     label: String, value: Float, range: ClosedFloatingPointRange<Float>, color: Color, enabled: Boolean,
-    modifier: Modifier = Modifier, scale: Float = 10f, onChange: (Float) -> Unit = {}, onDone: (Float) -> Unit
+    modifier: Modifier = Modifier, scale: Float = 10f, ink: Color = Ink.Text, onChange: (Float) -> Unit = {}, onDone: (Float) -> Unit
 ) {
     var held by remember { mutableStateOf<Float?>(null) }
     val shown = held ?: value
@@ -83,29 +79,24 @@ fun Knob(
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Canvas(Modifier.size(68.dp)) {
+        Canvas(Modifier.size(76.dp)) {
             val frac = ((shown - range.start) / span).coerceIn(0f, 1f)
-            val w = 4.dp.toPx()
-            val box = Size(size.width - w, size.height - w)
-            val o = Offset(w / 2, w / 2)
-            drawArc(Ink.Line, 135f, 270f, false, o, box, style = Stroke(w, cap = StrokeCap.Round))
-            if (enabled) drawArc(color, 135f, 270f * frac, false, o, box, style = Stroke(w, cap = StrokeCap.Round))
-            val r = size.width / 2 - 10.dp.toPx()
-            drawCircle(Brush.verticalGradient(listOf(Color(0xFF4A4F54), Color(0xFF26292B))), r)
-            drawCircle(Color(0xFF17191A), r, style = Stroke(1.dp.toPx()))
-            val a = Math.toRadians((135 + 270 * frac).toDouble())
-            val dir = Offset(cos(a).toFloat(), sin(a).toFloat())
-            drawLine(if (enabled) Ink.Text else Ink.Dim, center + dir * (r * 0.45f), center + dir * (r * 0.88f), 3.dp.toPx(), StrokeCap.Round)
+            val r = size.width / 2
+            fun dir(f: Float) = Math.toRadians((135 + 270 * f).toDouble()).let { Offset(cos(it).toFloat(), sin(it).toFloat()) }
+            // Graduations sérigraphiées, de 0 à 10.
+            for (i in 0..10) { val d = dir(i / 10f); drawLine(ink.copy(alpha = if (enabled) 1f else .4f), center + d * (r * .84f), center + d * (r * if (i % 5 == 0) 1f else .94f), (if (i % 5 == 0) 2.5f else 1.5f).dp.toPx()) }
+            val k = r * .72f
+            drawCircle(Color(0x80000000), k * 1.04f, center + Offset(k * .06f, k * .14f))
+            // Jupe crantée, puis capuchon.
+            drawCircle(Color(0xFF0D0C0B), k)
+            for (i in 0 until 24) { val a = i * Math.PI / 12; val d = Offset(cos(a).toFloat(), sin(a).toFloat()); drawLine(Color(0xFF3B3733), center + d * (k * .84f), center + d * (k * .98f), 1.5.dp.toPx()) }
+            drawCircle(Brush.linearGradient(listOf(Color(0xFF55504A), Color(0xFF171513)), center - Offset(k, k) * .6f, center + Offset(k, k) * .6f), k * .78f)
+            drawLine(if (enabled) (if (held != null) color else Color(0xFFFBF6EA)) else Ink.Dim, center + dir(frac) * (k * .12f), center + dir(frac) * (k * .96f), 3.5.dp.toPx())
         }
-        Text(text, style = MaterialTheme.typography.titleSmall, color = if (held != null) color else Ink.Text)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = Ink.Dim, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+        Text(text, style = MaterialTheme.typography.titleSmall, color = ink)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = ink, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
     }
 }
-
-@Composable
-fun Led(on: Boolean, color: Color, modifier: Modifier = Modifier) = Box(
-    modifier.size(10.dp).background(if (on) color else Ink.Case, CircleShape).border(1.dp, if (on) color else Ink.Line, CircleShape)
-)
 
 @Composable
 fun Notice(title: String, body: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
@@ -189,33 +180,28 @@ fun nearestNote(semitones: Float): Pair<Int, Int> {
     return n.mod(12) to ((semitones - n) * 100).roundToInt()
 }
 
+/** Accordeur de pédalier : la note en grand, une rangée de voyants pour l'écart. */
 @Composable
 fun TunerPanel(note: Float?, modifier: Modifier = Modifier) {
     val near = note?.let(::nearestNote)
     val inTune = near != null && near.second in -3..3
-    val color = if (inTune) Ink.Green else Ink.Red
-    Column(modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-        Text(near?.let { NOTE_NAMES[it.first] } ?: "–", fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 112.sp, lineHeight = 112.sp,
+    Column(modifier.fillMaxSize().padding(8.dp).recess().padding(horizontal = 16.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        Text(near?.let { NOTE_NAMES[it.first] } ?: "–", fontFamily = Stencil, fontWeight = FontWeight.Black, fontSize = 150.sp, lineHeight = 150.sp,
             color = if (near == null) Ink.Line else if (inTune) Ink.Green else Ink.Text)
         Text(near?.let { SOLFEGE[it.first] } ?: "Jouez une corde", color = Ink.Dim, style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(12.dp))
-        Canvas(Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(horizontal = 24.dp).height(56.dp)) {
-            for (c in -50..50 step 5) {
-                val x = size.width * (c + 50) / 100f
-                val h = if (c == 0) size.height else if (c % 25 == 0) size.height * .6f else size.height * .35f
-                drawLine(if (c == 0) Ink.Dim else Ink.Line, Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2), 2.dp.toPx())
-            }
-            if (near != null) {
-                val x = size.width * (near.second.coerceIn(-50, 50) + 50) / 100f
-                drawLine(color, Offset(x, 0f), Offset(x, size.height), 6.dp.toPx(), StrokeCap.Round)
-            }
+        Canvas(Modifier.widthIn(max = 560.dp).fillMaxWidth().height(44.dp)) {
+            // Un voyant tous les cinq centièmes ; celui du milieu est vert.
+            val n = 21; val step = size.width / n; val r = (step * .3f).coerceAtMost(8.dp.toPx())
+            val at = near?.let { if (inTune) 10 else (10 + it.second / 5f).roundToInt().coerceIn(0, 20).let { i -> if (i == 10) (if (near.second < 0) 9 else 11) else i } }
+            for (i in 0 until n) jewel(Offset(step * (i + .5f), center.y), if (i == 10) r * 1.35f else r, i == at, if (i == 10) Ink.Green else Ink.Red)
         }
         Spacer(Modifier.height(8.dp))
         Text(
             when { near == null -> ""; inTune -> "Accordé"; near.second < 0 -> "${near.second} cents : tendez"; else -> "+${near.second} cents : détendez" },
-            color = color, style = MaterialTheme.typography.titleMedium
+            color = if (inTune) Ink.Green else Ink.Text, style = MaterialTheme.typography.titleMedium
         )
     }
 }
 
-val PlateShape = RoundedCornerShape(6.dp)
+val PlateShape = RoundedCornerShape(4.dp)

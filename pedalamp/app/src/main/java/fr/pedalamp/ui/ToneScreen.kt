@@ -26,6 +26,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.pedalamp.bluetooth.ParamInfo
@@ -94,7 +98,7 @@ fun ToneScreen(vm: PedalViewModel, amp: AmpController) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(p.name.ifBlank { "Son en cours" }, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(p.name.ifBlank { "Son en cours" }, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     when { !ready -> "Non connecté : réglages en lecture seule"; dirty -> "Modifié, non enregistré"; else -> slot?.let { "Preset ${slotLabel(it)}" } ?: "Son en cours" },
                     style = MaterialTheme.typography.bodySmall, color = if (dirty) blockColor("FX1") else Ink.Dim
@@ -120,7 +124,7 @@ fun ToneScreen(vm: PedalViewModel, amp: AmpController) {
         }
 
         // ---- la chaîne ----
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp), Alignment.Bottom) {
             chain.forEach { b -> ChainTile(b, Chain.isOn(blocks, b.symbol), b.symbol == shown.symbol) { selected = b.symbol } }
             blocks.firstOrNull { it.symbol == Chain.ROUTING }?.let { r -> ChainTile(r, null, r.symbol == shown.symbol) { selected = r.symbol } }
         }
@@ -130,7 +134,6 @@ fun ToneScreen(vm: PedalViewModel, amp: AmpController) {
             BlockPanel(shown, Chain.isOn(blocks, shown.symbol), info, amp, ready, onModel = { choosing = shown.symbol }, onToggle = { vm.toggleBlock(shown.symbol) })
             Spacer(Modifier.height(12.dp))
             master?.let { m ->
-                HorizontalDivider()
                 Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Knob("Master", m, 0f..1f, Ink.Text, ready, Modifier.width(96.dp), scale = 11f, onChange = amp::setMaster, onDone = amp::setMaster)
                     Text("Volume général de l'ampli. Il ne fait pas partie du preset.", Modifier.padding(start = 12.dp), color = Ink.Dim, style = MaterialTheme.typography.bodySmall)
@@ -155,30 +158,33 @@ fun ToneScreen(vm: PedalViewModel, amp: AmpController) {
 @Composable
 private fun ChainTile(b: PresetCodec.Block, on: Boolean?, selected: Boolean, onClick: () -> Unit) {
     val c = blockColor(b.symbol)
+    val ink = if (b.symbol == Chain.ROUTING) Ink.Text else if (on == false) lerp(c, Color.White, .45f) else Ink.OnRed
     Column(
-        Modifier.width(104.dp).height(76.dp).clip(PlateShape).background(if (selected) Ink.PlateHigh else Ink.Plate)
-            .border(if (selected) 2.dp else 1.dp, if (selected) c else Ink.Line, PlateShape)
+        Modifier.width(108.dp).height(if (selected) 92.dp else 80.dp).enamel(if (on == false) unlit(c) else if (b.symbol == Chain.ROUTING) Ink.PlateHigh else c, 7.dp).clip(PlateShape)
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { if (on != null) stateDescription = if (on) "Allumé" else "Éteint" }.testTag("tile_${b.symbol}").padding(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(Chain.name(b.symbol), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = if (on == false) Ink.Dim else Ink.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (on != null) Led(on, c)
+            Text(Chain.name(b.symbol).uppercase(), Modifier.weight(1f), fontFamily = Stencil, fontWeight = FontWeight.Black, fontSize = 17.sp, lineHeight = 18.sp, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (on != null) Led(on, lampColor(b.symbol))
         }
         Spacer(Modifier.weight(1f))
         Text(if (b.symbol == Chain.ROUTING) "Dosages, routage" else b.flow?.let { ModelNames.name(it) }.orEmpty(),
-            style = MaterialTheme.typography.labelSmall, color = Ink.Dim, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            style = MaterialTheme.typography.labelSmall, color = ink, lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BlockPanel(b: PresetCodec.Block, on: Boolean?, info: Map<String, ParamInfo>, amp: AmpController, ready: Boolean, onModel: () -> Unit, onToggle: () -> Unit) {
-    val color = blockColor(b.symbol)
     val routing = b.symbol == Chain.ROUTING
+    val color = if (routing) Ink.PlateHigh else blockColor(b.symbol)
+    val ink = if (routing) Ink.Text else Ink.OnRed
+    CompositionLocalProvider(LocalContentColor provides ink) {
+    Column(Modifier.fillMaxWidth().enamel(color, 9.dp).screws().padding(horizontal = 20.dp, vertical = 18.dp)) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(Chain.name(b.symbol), style = MaterialTheme.typography.titleLarge, color = color)
+            Text(Chain.name(b.symbol).uppercase(), fontFamily = Stencil, fontWeight = FontWeight.Black, fontSize = 38.sp, lineHeight = 39.sp)
             val model = b.flow
             if (!routing && model != null) {
                 val can = ready && remember(b.symbol, model, info) { amp.modelChoices(b.symbol).size > 1 }
@@ -188,14 +194,13 @@ private fun BlockPanel(b: PresetCodec.Block, on: Boolean?, info: Map<String, Par
                 ) {
                     Column {
                         Text(ModelNames.name(model), style = MaterialTheme.typography.titleMedium)
-                        Equivalences.original(b.symbol, model)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Ink.Dim) }
+                        Equivalences.original(b.symbol, model)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     }
                     if (can) Icon(Icons.Default.ArrowDropDown, null)
                 }
             }
         }
-        if (on != null) Switch(on, { onToggle() }, Modifier.testTag("block_switch").semantics { contentDescription = "Allumer ${Chain.name(b.symbol)}" }, enabled = ready,
-            colors = SwitchDefaults.colors(checkedTrackColor = color, checkedThumbColor = Ink.Case))
+        if (on != null) Switch(on, { onToggle() }, Modifier.testTag("block_switch").semantics { contentDescription = "Allumer ${Chain.name(b.symbol)}" }, enabled = ready, color = lampColor(b.symbol))
     }
 
     val params = b.params.filter { !(routing && (it.name.endsWith("EnableState") || it.name.endsWith("MixTypeState"))) }
@@ -209,7 +214,7 @@ private fun BlockPanel(b: PresetCodec.Block, on: Boolean?, info: Map<String, Par
             key(b.symbol, b.flow, p.name) {
                 val r = rangeOf(p)
                 val set: (Float) -> Unit = { amp.setFloat(b.symbol, p.name, it) }
-                Knob(Chain.param(p.name), p.record.asFloat, r ?: (p.record.asFloat..p.record.asFloat + 1f), color, ready && r != null, Modifier.width(96.dp).testTag("knob_${p.name}"), onChange = set, onDone = set)
+                Knob(Chain.param(p.name), p.record.asFloat, r ?: (p.record.asFloat..p.record.asFloat + 1f), color, ready && r != null, Modifier.width(96.dp).testTag("knob_${p.name}"), ink = ink, onChange = set, onDone = set)
             }
         }
     }
@@ -227,12 +232,14 @@ private fun BlockPanel(b: PresetCodec.Block, on: Boolean?, info: Map<String, Par
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(Chain.param(p.name), Modifier.weight(1f))
             Box {
-                TextButton({ open = true }, enabled = ready && options.size > 1) { Text(nameOf(p.record.asInt)); if (options.size > 1) Icon(Icons.Default.ArrowDropDown, null) }
+                OutlinedButton({ open = true }, enabled = ready && options.size > 1) { Text(nameOf(p.record.asInt)); if (options.size > 1) Icon(Icons.Default.ArrowDropDown, null) }
                 DropdownMenu(open, { open = false }) { options.forEach { o -> DropdownMenuItem({ Text(nameOf(o)) }, { open = false; amp.setInt(b.symbol, p.name, o) }) } }
             }
         }
     }
-    if (params.isEmpty()) Text("Ce bloc n'a pas de réglage.", color = Ink.Dim)
+    if (params.isEmpty()) Text("Ce bloc n'a pas de réglage.")
+    }
+    }
 }
 
 @Composable

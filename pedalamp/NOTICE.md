@@ -26,3 +26,6 @@ Barlow et Barlow Condensed, The Barlow Project Authors, SIL Open Font License 1.
 
 `pedalscore.otf` est un extrait renommé de Bravura (clé, notes, silences), Steinberg Media Technologies GmbH, SIL Open Font License 1.1
 (voir `OFL-Bravura.txt`).
+
+Permanent Marker, Google Inc. (Font Diner), Apache License 2.0. Big Shoulders Stencil Display, The Big Shoulders Project Authors,
+SIL Open Font License 1.1 (texte dans `OFL.txt`).

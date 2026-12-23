@@ -1,6 +1,6 @@
 <resources>
     <style name="Theme.PedalAmp" parent="android:Theme.DeviceDefault.NoActionBar">
-        <item name="android:windowBackground">#121314</item>
+        <item name="android:windowBackground">#0F0E0D</item>
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="27" xmlns:tools="http://schemas.android.com/tools">shortEdges</item>
     </style>
 </resources>

@@ -13,14 +13,12 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -105,7 +103,7 @@ private fun Console(vm: PedalViewModel, s: StudioState, onFind: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Studio", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            ScreenTitle("Studio", Modifier.weight(1f))
             Box {
                 TextButton({ studio.refreshInputs(); menu = true }, enabled = !s.recording) {
                     Text(input?.name ?: "Aucune entrée", maxLines = 1, overflow = TextOverflow.Ellipsis); Icon(Icons.Default.ArrowDropDown, "Choisir l'entrée son")
@@ -120,10 +118,10 @@ private fun Console(vm: PedalViewModel, s: StudioState, onFind: () -> Unit) {
 
         // ---- ce qu'on joue ----
         val now = s.analysis.now
-        Column(Modifier.fillMaxWidth().background(Color(0xFF070808), PlateShape).padding(16.dp)) {
+        Column(Modifier.fillMaxWidth().recess().padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
-                    Text(now?.label ?: "–", Modifier.testTag("chord"), fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 84.sp, lineHeight = 88.sp, maxLines = 1,
+                    Text(now?.label ?: "–", Modifier.testTag("chord"), fontFamily = Stencil, fontWeight = FontWeight.Black, fontSize = 104.sp, lineHeight = 106.sp, maxLines = 1,
                         color = when (now) { null -> Ink.Line; is Played.Note -> blockColor("FX2"); is Played.Chord -> Ink.Text })
                     Text(now?.french ?: if (s.active) "Jouez un accord ou une note" else "Touchez Écouter ou Enregistrer", color = Ink.Dim, maxLines = 1)
                 }
@@ -143,10 +141,12 @@ private fun Console(vm: PedalViewModel, s: StudioState, onFind: () -> Unit) {
 
         // ---- niveau et commandes ----
         Spacer(Modifier.height(10.dp))
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Ink.PlateHigh).semantics { contentDescription = "Niveau d'entrée" }) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(18.dp).semantics { contentDescription = "Niveau d'entrée" }) {
             // Échelle en décibels, de -48 à 0 : une échelle droite resterait presque toujours vide.
             val db = if (s.level > 0) (1 + 20 * kotlin.math.log10(s.level) / 48).coerceIn(0f, 1f) else 0f
-            Box(Modifier.fillMaxWidth(db).fillMaxHeight().background(if (s.clipped) Ink.Red else Ink.Green))
+            val n = 24; val step = size.width / n
+            for (i in 0 until n) jewel(androidx.compose.ui.geometry.Offset(step * (i + .5f), center.y), (step * .3f).coerceAtMost(5.dp.toPx()), db > i / n.toFloat() || (s.clipped && i == n - 1),
+                if (i >= n - 2) Ink.Red else if (i >= n - 7) blockColor("FX4") else Ink.Green)
         }
         if (s.clipped) Text("Son saturé : éloignez le téléphone ou baissez le volume.", Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(10.dp))
@@ -182,7 +182,7 @@ private fun ChordChip(text: String, on: Boolean) = Text(
 )
 
 private fun androidx.compose.foundation.lazy.LazyListScope.takeItems(takes: List<Take>, studio: Studio, s: StudioState) {
-    item { Text("Prises", Modifier.padding(top = 8.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium) }
+    item { Text("PRISES", Modifier.padding(top = 8.dp, bottom = 4.dp), style = MaterialTheme.typography.headlineSmall) }
     if (takes.isEmpty()) item { Text("Vos enregistrements apparaîtront ici, avec les accords reconnus.", color = Ink.Dim) }
     items(takes, key = { it.file.name }) { TakeRow(it, studio, canPlay = !s.recording) }
 }
@@ -196,7 +196,7 @@ private fun TakeRow(t: Take, studio: Studio, canPlay: Boolean) {
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    Column(Modifier.padding(vertical = 4.dp).fillMaxWidth().clip(PlateShape).background(Ink.Plate).border(1.dp, if (here != null) Ink.Red else Ink.Line, PlateShape)) {
+    Column(Modifier.padding(vertical = 4.dp).fillMaxWidth().enamel(if (here != null) Color(0xFF4A120C) else Ink.Plate)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton({ studio.togglePlay(t) }, enabled = canPlay) { Icon(if (here != null) Icons.Default.Stop else Icons.Default.PlayArrow, if (here != null) "Arrêter la lecture" else "Lire ${t.name}", tint = if (canPlay) Ink.Red else Ink.Dim) }
             Column(Modifier.weight(1f)) {

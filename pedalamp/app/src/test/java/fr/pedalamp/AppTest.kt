@@ -53,7 +53,7 @@ class AppTest {
             val dialog = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
             val v = (dialog?.window ?: rule.activity.window).decorView
             b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-            v.draw(android.graphics.Canvas(b).apply { drawColor(0xFF121314.toInt()) })
+            v.draw(android.graphics.Canvas(b).apply { drawColor(0xFF0F0E0D.toInt()) })
         }
         File(dir, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -258,6 +258,7 @@ class AppTest {
 
     @Test fun ecouterSarreteEnQuittantLeStudioEtSansMicroRienNeDemarre() {
         start()
+        rule.runOnIdle { vm.selectTab(Tab.TUNER) }; rule.mainClock.advanceTimeBy(500); shot("accordeur"); rule.runOnIdle { vm.selectTab(Tab.PEDALS) }
         rule.runOnIdle { vm.selectTab(Tab.STUDIO); vm.studio.listen(); assertTrue(vm.studio.state.value.active) }
         rule.runOnIdle { vm.selectTab(Tab.TONE); assertFalse(vm.studio.state.value.active) }
         audio.permitted = false

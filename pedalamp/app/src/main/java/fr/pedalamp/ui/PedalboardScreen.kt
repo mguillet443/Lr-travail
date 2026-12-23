@@ -2,8 +2,6 @@ package fr.pedalamp.ui
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -14,20 +12,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -118,7 +111,7 @@ fun PedalboardScreen(vm: PedalViewModel, amp: AmpController, fullscreen: Boolean
         val on = !pedal.armed && pedal.active?.let { it.bank == pedal.bank && it.position == pos } == true
         ChannelSwitch(
             letter(pos).toString(), slot?.let { names[it] ?: "Preset ${slotLabel(it)}" } ?: if (editing) "Choisir…" else "Vide",
-            on = on, loading = on && loading != null, enabled = editing || (ready && slot != null), waiting = pedal.armed && slot != null, modifier = m.testTag("channel_${letter(pos)}")
+            seed = slot ?: -1 - pos, on = on, loading = on && loading != null, enabled = editing || (ready && slot != null), waiting = pedal.armed && slot != null, modifier = m.testTag("channel_${letter(pos)}")
         ) {
             if (!editing) vm.press(pos)
             else assigning = if (list.isNative) Assigning.NativeList else Assigning.Channel(pedal.bank, pos)
@@ -141,7 +134,7 @@ fun PedalboardScreen(vm: PedalViewModel, amp: AmpController, fullscreen: Boolean
         PlainSwitch("Accordeur", Icons.Default.GraphicEq, tuner, m.testTag("tuner_switch")) { vm.toggleTuner() }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Ink.Case).padding(8.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(8.dp)) {
         val gap = Arrangement.spacedBy(8.dp)
         if (maxWidth > maxHeight) {
             Row(horizontalArrangement = gap) {
@@ -162,7 +155,7 @@ fun PedalboardScreen(vm: PedalViewModel, amp: AmpController, fullscreen: Boolean
                         }
                     }
                 }
-                ExpressionPedal(live, rev, ready, Modifier.width(76.dp).fillMaxHeight()) { b, p, v -> amp.setFloat(b, p, v) }
+                ExpressionPedal(live, rev, ready, Modifier.width(84.dp).fillMaxHeight()) { b, p, v -> amp.setFloat(b, p, v) }
             }
         } else {
             Column(verticalArrangement = gap) {
@@ -218,15 +211,15 @@ private fun Display(m: Modifier, place: String, title: String, sub: String, blin
     val pulse = if (blink) rememberInfiniteTransition(label = "banque").animateFloat(1f, .25f, infiniteRepeatable(tween(350), RepeatMode.Reverse), label = "a").value else 1f
     val texts: @Composable (Modifier) -> Unit = { mm ->
         Row(mm, verticalAlignment = Alignment.CenterVertically) {
-            Text(place, Modifier.alpha(pulse).widthIn(min = 64.dp).testTag("place"), color = Ink.Red, fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 52.sp, lineHeight = 54.sp, maxLines = 1)
+            SegmentDisplay(place, 3, 50.dp, Modifier.padding(vertical = 10.dp).testTag("place"), pulse)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, Modifier.testTag("tone_name"), fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 32.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, Modifier.testTag("tone_name"), fontFamily = Stencil, fontWeight = FontWeight.Black, fontSize = 34.sp, lineHeight = 35.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(sub, color = if (ready) Ink.Dim else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
-    BoxWithConstraints(m.background(Color(0xFF070808), PlateShape).padding(start = 14.dp, end = 4.dp)) {
+    BoxWithConstraints(m.recess().padding(start = 12.dp, end = 4.dp)) {
         if (maxWidth > 520.dp) Row(verticalAlignment = Alignment.CenterVertically) { texts(Modifier.weight(1f)); actions() }
         else Column { texts(Modifier.fillMaxWidth().padding(end = 8.dp)); Row(Modifier.fillMaxWidth(), Arrangement.End) { actions() } }
     }
@@ -257,60 +250,60 @@ private fun Modifier.stomp(enabled: Boolean, label: String, selected: Boolean?, 
         }
 }
 
-/** L'interrupteur métallique, enfoncé pendant l'appui. */
+/** Un canal : plaque noire, nom au marqueur sur du gaffer, lettre au pochoir. Allumé, toute la plaque passe au rouge. */
 @Composable
-private fun Cap(size: Dp, pressed: Boolean, ring: Color?) = Canvas(Modifier.size(size)) {
-    val r = this.size.minDimension / 2
-    drawCircle(ring ?: Color(0xFF0B0C0C), r)
-    drawCircle(Color(0xFF0B0C0C), r * .9f)
-    drawCircle(Brush.verticalGradient(if (pressed) listOf(Color(0xFF7D8386), Color(0xFFAEB3B5)) else listOf(Color(0xFFE6E9EA), Color(0xFF8B9194))), r * if (pressed) .74f else .8f)
-    drawCircle(Color(0x33000000), r * .5f, style = Stroke(1.dp.toPx()))
-}
-
-@Composable
-private fun ChannelSwitch(letter: String, name: String, on: Boolean, loading: Boolean, enabled: Boolean, waiting: Boolean, modifier: Modifier, onPress: () -> Unit) {
+private fun ChannelSwitch(letter: String, name: String, seed: Int, on: Boolean, loading: Boolean, enabled: Boolean, waiting: Boolean, modifier: Modifier, onPress: () -> Unit) {
     val pressed = remember { mutableStateOf(false) }
-    val bg = if (on) Ink.Red.copy(alpha = if (loading) .7f else 1f) else Ink.Plate
-    val fg = if (on) Ink.OnRed else if (enabled) Ink.Text else Ink.Dim
     BoxWithConstraints(
-        modifier.clip(PlateShape).background(bg).border(1.dp, if (waiting) Ink.Red else if (on) Ink.Red else Ink.Line, PlateShape)
+        modifier.enamel(if (on) Ink.Red.copy(alpha = 1f).let { if (loading) lerp(it, Color.Black, .3f) else it } else Color(0xFF24211E))
             .stomp(enabled, "Canal $letter, $name", on, pressed, onPress).padding(10.dp)
     ) {
         val big = maxHeight > 150.dp && maxWidth > 150.dp
-        Column(Modifier.fillMaxSize()) {
-            Text(name, Modifier.weight(1f), color = fg, fontFamily = Condensed, fontWeight = FontWeight.SemiBold, fontSize = if (big) 28.sp else 21.sp,
-                lineHeight = if (big) 30.sp else 23.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
-                Text(letter, color = fg, fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = if (big) 48.sp else 36.sp, lineHeight = if (big) 48.sp else 36.sp)
-                Cap(if (big) 60.dp else 44.dp, pressed.value, null)
-            }
-        }
+        val switch = if (big) 74.dp else 54.dp
+        Text(letter, Modifier.align(Alignment.BottomStart).offset(y = if (big) 12.dp else 8.dp), color = if (on) Ink.OnRed else if (waiting) Ink.Red else if (enabled) Ink.Text else Ink.Line,
+            fontFamily = Stencil, fontWeight = FontWeight.Black, fontSize = if (big) 104.sp else 76.sp, lineHeight = if (big) 104.sp else 76.sp)
+        // Un mot long rapetisse plutôt que d'être coupé en deux.
+        val base = if (big) 23f else 17f
+        val room = (maxWidth.value - 19f) / (name.split(' ').maxOf { it.length }.coerceAtLeast(1) * .6f)
+        Tape(name, seed, Modifier.align(Alignment.TopStart).padding(top = 2.dp), base.coerceAtMost(room).coerceAtLeast(11f).sp, 2, dim = !enabled)
+        Box(Modifier.align(Alignment.BottomEnd)) { Footswitch(switch, pressed.value) }
     }
 }
 
+/** Une pédale d'effet : boîtier peint à sa couleur, éclairé quand elle est en marche. */
 @Composable
 private fun FxSwitch(name: String, model: String, on: Boolean, color: Color, enabled: Boolean, modifier: Modifier, onPress: () -> Unit) {
     val pressed = remember { mutableStateOf(false) }
-    Column(
-        modifier.clip(PlateShape).background(if (on) color.copy(alpha = .2f) else Ink.Plate).border(1.dp, if (on) color else Ink.Line, PlateShape)
-            .stomp(enabled, "$name, $model", on, pressed, onPress).padding(8.dp)
+    val ink = if (on) Ink.OnRed else if (enabled) lerp(color, Color.White, .45f) else Ink.Dim
+    val lamp = if (color == blockColor("Amp")) lampColor("Amp") else Ink.Red
+    BoxWithConstraints(
+        modifier.enamel(if (on) color else unlit(color), 7.dp).stomp(enabled, "$name, $model", on, pressed, onPress).padding(9.dp)
     ) {
-        Text(name, color = if (on) color else if (enabled) Ink.Text else Ink.Dim, fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(model, Modifier.weight(1f), color = Ink.Dim, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Box(Modifier.align(Alignment.End)) { Cap(38.dp, pressed.value, if (on) color else null) }
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(name.uppercase(), Modifier.weight(1f), color = ink, fontFamily = Stencil, fontWeight = FontWeight.Black, fontSize = 22.sp, lineHeight = 23.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Led(on, lamp)
+            }
+            Text(model, color = ink, style = MaterialTheme.typography.labelMedium, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Box(Modifier.align(Alignment.BottomCenter)) { Footswitch(if (this@BoxWithConstraints.maxHeight > 118.dp) 58.dp else 42.dp, pressed.value) }
     }
 }
 
 @Composable
 private fun PlainSwitch(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean, modifier: Modifier, onPress: () -> Unit) {
     val pressed = remember { mutableStateOf(false) }
-    Column(
-        modifier.clip(PlateShape).background(if (pressed.value) Ink.Line else Ink.PlateHigh).border(1.dp, if (on) Ink.Red else Ink.Line, PlateShape)
-            .stomp(true, label, null, pressed, onPress).padding(6.dp),
-        Arrangement.Center, Alignment.CenterHorizontally
-    ) {
-        Icon(icon, null, Modifier.size(32.dp), tint = if (on) Ink.Red else Ink.Text)
-        Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1)
+    BoxWithConstraints(modifier.enamel(Color(0xFF37332E)).stomp(true, label, null, pressed, onPress).padding(8.dp), Alignment.Center) {
+        val words: @Composable () -> Unit = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Trop étroit pour les deux : le mot suffit.
+                val wide = this@BoxWithConstraints.maxWidth > 104.dp
+                if (wide) Icon(icon, null, Modifier.size(24.dp), tint = if (on) Ink.Red else Ink.Text)
+                Text(label.uppercase(), Modifier.padding(start = 2.dp), color = if (on) Ink.Red else Ink.Text, fontFamily = Stencil, fontWeight = FontWeight.Black, fontSize = if (wide) 18.sp else 15.sp, lineHeight = 19.sp, maxLines = 1, softWrap = false)
+            }
+        }
+        if (maxHeight < 92.dp) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { words(); if (this@BoxWithConstraints.maxWidth > 150.dp) Footswitch(48.dp, pressed.value) }
+        else { Box(Modifier.align(Alignment.TopCenter)) { words() }; Box(Modifier.align(Alignment.BottomCenter)) { Footswitch(54.dp, pressed.value) } }
     }
 }
 
@@ -329,8 +322,8 @@ private fun ExpressionPedal(live: PresetCodec.Preset?, rev: Int, ready: Boolean,
     val audible = remember(live, rev, block) { Chain.isOn(live?.blocks().orEmpty(), block) != false }
     val name = param?.name.orEmpty()
     val color = if (block == "Wah") blockColor("Wah") else Ink.Text
-    Column(modifier.clip(PlateShape).background(Ink.Plate).border(1.dp, Ink.Line, PlateShape).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(if (block == "Wah") "Wah" else "Volume", style = MaterialTheme.typography.labelMedium)
+    Column(modifier.enamel(Color(0xFF24211E)).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(if (block == "Wah") "WAH" else "VOLUME", fontFamily = Stencil, fontWeight = FontWeight.Black, fontSize = 18.sp, lineHeight = 19.sp)
         // Bloc éteint dans ce preset : la pédale bouge mais ne s'entend pas, autant le dire.
         Text(if (enabled && !audible) "Éteinte" else if (enabled) "${(v * 100).toInt()} %" else "–", style = MaterialTheme.typography.labelSmall, color = Ink.Dim)
         Spacer(Modifier.height(6.dp))
@@ -358,11 +351,24 @@ private fun ExpressionPedal(live: PresetCodec.Preset?, rev: Int, ready: Boolean,
                     }
                 }
         ) {
-            drawRoundRect(Ink.Case, cornerRadius = androidx.compose.ui.geometry.CornerRadius(12f))
-            val h = size.height * v
-            if (enabled) drawRoundRect(color.copy(alpha = if (audible) .85f else .3f), androidx.compose.ui.geometry.Offset(0f, size.height - h), androidx.compose.ui.geometry.Size(size.width, h), androidx.compose.ui.geometry.CornerRadius(12f))
-            val n = 9
-            for (i in 1 until n) { val y = size.height * i / n; drawLine(Color(0x55000000), androidx.compose.ui.geometry.Offset(14f, y), androidx.compose.ui.geometry.Offset(size.width - 14f, y), 2.dp.toPx()) }
+            // Semelle de caoutchouc striée ; les voyants du côté montrent la position.
+            val lamp = 14.dp.toPx(); val w = size.width - lamp
+            val r = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())
+            drawRoundRect(Color(0xFF8C867B), size = androidx.compose.ui.geometry.Size(w, size.height), cornerRadius = r)
+            val e = 2.dp.toPx()
+            drawRoundRect(Color(0xFF141211), androidx.compose.ui.geometry.Offset(e, e), androidx.compose.ui.geometry.Size(w - 2 * e, size.height - 2 * e), r)
+            var y = 14.dp.toPx()
+            while (y < size.height - 10.dp.toPx()) {
+                drawLine(Color(0xFF35312C), androidx.compose.ui.geometry.Offset(7.dp.toPx(), y), androidx.compose.ui.geometry.Offset(w - 7.dp.toPx(), y), 4.dp.toPx())
+                drawLine(Color(0xFF050404), androidx.compose.ui.geometry.Offset(7.dp.toPx(), y + 3.dp.toPx()), androidx.compose.ui.geometry.Offset(w - 7.dp.toPx(), y + 3.dp.toPx()), 2.dp.toPx())
+                y += 11.dp.toPx()
+            }
+            if (enabled) {
+                val at = size.height * (1 - v)
+                drawRect(color.copy(alpha = if (audible) 1f else .4f), androidx.compose.ui.geometry.Offset(e, at.coerceIn(e, size.height - 5.dp.toPx())), androidx.compose.ui.geometry.Size(w - 2 * e, 3.dp.toPx()))
+            }
+            val n = 11
+            for (i in 0 until n) jewel(androidx.compose.ui.geometry.Offset(size.width - lamp * .4f, size.height * (1 - (i + .5f) / n)), 3.dp.toPx(), enabled && audible && v > i / n.toFloat(), Ink.Red)
         }
     }
 }

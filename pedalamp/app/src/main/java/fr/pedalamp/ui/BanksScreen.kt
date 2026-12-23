@@ -56,7 +56,7 @@ fun BanksScreen(vm: PedalViewModel, amp: AmpController) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Banques", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            ScreenTitle("Banques", Modifier.weight(1f))
             var menu by remember { mutableStateOf(false) }
             Box {
                 IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Actions sur la liste") }
@@ -93,7 +93,7 @@ fun BanksScreen(vm: PedalViewModel, amp: AmpController) {
                 itemsIndexed(shown, key = { _, e -> list.id + e.index }) { _, (b, row) ->
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Banque ${b + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Ink.Dim)
+                            Text("BANQUE ${b + 1}", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, color = Ink.Text)
                             if (!list.isNative) TextButton({ dialog = BankDialog.RemoveBank(b) }) { Text("Supprimer") }
                         }
                         row.indices.chunked(perRow).forEach { cells ->
@@ -141,11 +141,11 @@ private fun SlotTile(letter: Char, name: String?, active: Boolean, dim: Boolean,
     val fg = if (active) Ink.OnRed else if (name == null || dim) Ink.Dim else Ink.Text
     var menu by remember { mutableStateOf(false) }
     Row(
-        modifier.height(60.dp).clip(PlateShape).background(if (active) Ink.Red else Ink.Plate).border(1.dp, if (active) Ink.Red else Ink.Line, PlateShape)
+        modifier.height(60.dp).enamel(if (active) Ink.Red else Ink.Plate).clip(PlateShape)
             .clickable(onClick = onClick).padding(start = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(letter.toString(), fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = fg)
+        Text(letter.toString(), fontFamily = Stencil, fontWeight = FontWeight.Black, fontSize = 38.sp, lineHeight = 40.sp, color = if (active) Ink.OnRed else if (name == null || dim) Ink.Line else Ink.Red)
         Text(name ?: "Vide", Modifier.weight(1f).padding(start = 10.dp, end = if (actions.isEmpty()) 10.dp else 0.dp), color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (actions.isNotEmpty()) Box {
             IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Actions sur ${name ?: "ce canal"}", tint = fg) }
