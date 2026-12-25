@@ -1,0 +1,23 @@
+{
+  "saison": "noel",
+  "legende": "🎄 Bonnes fêtes ! Pour bien commencer la nouvelle année, un CV qui donne envie de vous appeler.\n\nUn recruteur passe quelques secondes sur un CV avant de décider s'il le lit en entier. Le but n'est pas de tout dire, mais de donner envie d'en savoir plus.\n\n✨ Une page, claire : prénom, nom, téléphone, adresse mail sérieuse, ville. Mentionnez le permis B si vous l'avez.\n✨ Un titre qui dit le poste visé, par exemple « Employé polyvalent de restauration — disponible dès maintenant ».\n✨ Des résultats, pas seulement des tâches : « Service de 80 couverts par jour en saison, en équipe de quatre » en dit plus que « Service en salle ».\n✨ Pas ou peu d'expérience ? Jobs d'été, stages, bénévolat, sport en club : tout cela compte.\n\nÀ éviter : un CV unique pour toutes les candidatures, les fautes d'orthographe (faites relire), les trous inexpliqués.\n\nTout est gratuit et sans inscription sur La Rochelle Travail : retrouvez le conseil complet, les offres et l'agenda via le lien de la bio. Envoyez ce post à quelqu'un qui cherche du travail.\n\n#LaRochelle #EmploiLaRochelle #CharenteMaritime #CV #RechercheEmploi #Conseils",
+  "textes_alternatifs": [
+    "Couverture sur fond vert sapin : Un CV qui donne envie de vous appeler, conseil pour la nouvelle année",
+    "Liste des éléments d'un bon CV : titre, profil, expériences, compétences",
+    "Conseil : parler de résultats plutôt que de tâches, avec un exemple chiffré",
+    "Conseil : pas ou peu d'expérience, ce qui compte quand même",
+    "Appel à partager le post, gratuit et sans inscription sur la-rochelle-travail.fr"
+  ],
+  "images": [
+    {"type": "couverture", "classe": "sapin", "sur": "Conseil · Bonnes fêtes", "titre": "Un CV qui donne *envie* de vous appeler.", "texte": "Quelques règles simples pour bien commencer la nouvelle année."},
+    {"type": "liste", "sur": "La structure qui marche", "titre": "Ce que contient un *bon* CV.", "elements": [
+      {"jour": "", "num": "1", "titre": "Un en-tête clair", "detail": "Nom, téléphone, mail sérieux, ville, permis B"},
+      {"jour": "", "num": "2", "titre": "Un titre : le poste visé", "detail": "Pas « CV », mais votre objectif"},
+      {"jour": "", "num": "3", "titre": "Trois ou quatre lignes de profil", "detail": "Ce que vous savez faire, ce que vous cherchez"},
+      {"jour": "", "num": "4", "titre": "Expériences, de la plus récente", "detail": "Poste, entreprise, ville, dates"}
+    ]},
+    {"type": "texte", "sur": "Le bon réflexe", "titre": "Des *résultats*, pas que des tâches.", "paragraphes": ["« Service en salle » ne dit pas grand-chose. « Service de 80 couverts par jour en saison, en équipe de quatre » montre ce que vous savez faire."], "encadre": {"titre": "À retenir", "texte": "Chaque fois que vous le pouvez, ajoutez un chiffre, une responsabilité ou un résultat."}},
+    {"type": "texte", "sur": "Pas ou peu d'expérience ?", "titre": "Tout *compte*, vraiment.", "paragraphes": ["Jobs d'été, stages, bénévolat, sport en club, garde d'enfants, aide à un proche : ils prouvent la ponctualité, le travail en équipe et le sens des responsabilités."], "encadre": {"titre": "À éviter", "texte": "Un CV unique pour tout le monde, les fautes d'orthographe et les trous inexpliqués."}},
+    {"type": "fin", "classe": "rouille", "sur": "Gratuit · sans inscription", "titre": "Le conseil complet sur le *site*.", "texte": "Retrouvez-le sur la-rochelle-travail.fr, avec les offres et l'agenda. Bonnes fêtes !", "appel": "Envoyez ce post à quelqu'un qui cherche du travail."}
+  ]
+}
