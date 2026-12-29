@@ -1,0 +1,22 @@
+{
+  "saison": "noel",
+  "legende": "🎄 Bonnes fêtes ! Pour bien démarrer la nouvelle année, voici les rencontres emploi de la semaine du 5 janvier à La Rochelle et alentours.\n\n✨ Mar. 5 janv. : rencontre avec l'association intermédiaire ADEF, La Rochelle, 9h30 à 11h30, avec ou sans inscription. Public insertion par l'activité économique.\n✨ Jeu. 7 janv. : Comptoir des offres, La Rochelle, 9h, 20 minutes d'échange avec un conseiller entreprise. Tout public.\n✨ Jeu. 7 janv. : Jeudi de l'intérim avec Randstad In House (Alstom, Fountaine Pajot, agence généraliste), France Travail La Rochelle Bel-Air, 9h30 à 11h30, avec ou sans rendez-vous, venez avec votre CV.\n✨ Jeu. 7 janv. : découverte du métier d'opérateur matériaux composites avec ADECCO OnSite, chez Dufour Yachts à Périgny, 9h30. Tout public.\n✨ Ven. 8 janv. : La Mensuelle de la Formation, en ligne, 9h30. Tout public.\n\nLes détails et conditions de chaque rendez-vous sont dans l'agenda du site. Tout est gratuit et sans inscription sur La Rochelle Travail : retrouvez l'agenda via le lien de la bio. Envoyez ce post à quelqu'un qui cherche du travail.\n\n#LaRochelle #EmploiLaRochelle #CharenteMaritime #JobDating #RechercheEmploi #Agenda",
+  "textes_alternatifs": [
+    "Couverture sur fond vert sapin : l'agenda emploi de la semaine du 5 janvier à La Rochelle",
+    "Liste de cinq rendez-vous emploi du 5 au 8 janvier : ADEF, Comptoir des offres, Randstad, matériaux composites, Mensuelle de la Formation",
+    "Conditions à connaître : avec ou sans inscription, venir avec son CV, public visé",
+    "Appel à partager le post, gratuit et sans inscription sur la-rochelle-travail.fr"
+  ],
+  "images": [
+    {"type": "couverture", "classe": "sapin", "sur": "Agenda · Bonnes fêtes", "titre": "Les rencontres *emploi* du 5 au 8 janvier.", "texte": "Pour bien commencer la nouvelle année à La Rochelle."},
+    {"type": "liste", "sur": "À vos agendas", "titre": "Cinq *rendez-vous* en janvier.", "elements": [
+      {"jour": "Mar.", "num": "5", "titre": "Association ADEF", "detail": "La Rochelle · 9h30-11h30 · avec ou sans inscription"},
+      {"jour": "Jeu.", "num": "7", "titre": "Comptoir des offres", "detail": "La Rochelle · 9h · 20 min · tout public"},
+      {"jour": "Jeu.", "num": "7", "titre": "Jeudi de l'intérim Randstad", "detail": "La Rochelle · 9h30-11h30 · venez avec votre CV"},
+      {"jour": "Jeu.", "num": "7", "titre": "Métier de composites", "detail": "Périgny · 9h30 · ADECCO OnSite · tout public"},
+      {"jour": "Ven.", "num": "8", "titre": "Mensuelle de la Formation", "detail": "En ligne · 9h30 · tout public"}
+    ]},
+    {"type": "texte", "sur": "Bon à savoir", "titre": "Les *conditions* à connaître.", "paragraphes": ["ADEF et Randstad : on peut venir avec ou sans inscription ou rendez-vous. Pour Randstad, pensez à apporter votre CV.", "La rencontre ADEF s'adresse au public de l'insertion par l'activité économique."], "encadre": {"titre": "À retenir", "texte": "Tous les détails sont dans l'agenda du site."}},
+    {"type": "fin", "classe": "rouille", "sur": "Gratuit · sans inscription", "titre": "L'agenda complet sur le *site*.", "texte": "Retrouvez-le sur la-rochelle-travail.fr, avec les offres. Bonnes fêtes !", "appel": "Envoyez ce post à quelqu'un qui cherche du travail."}
+  ]
+}
