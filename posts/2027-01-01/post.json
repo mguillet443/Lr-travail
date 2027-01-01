@@ -1,0 +1,75 @@
+{
+ "legende": "Quels métiers recrutent le plus autour de La Rochelle en 2026 ? 👇\n\nD'après l'enquête Besoins en main-d'œuvre de France Travail (bassin de La Rochelle) :\n\n• Serveurs de cafés restaurants : 1 043 projets de recrutement, dont 84 % saisonniers\n• Aides de cuisine et employés polyvalents de la restauration : 662 projets\n• Agents d'entretien de locaux : 625 projets\n• Employés de libre service : 576 projets\n• Employés de l'hôtellerie : 558 projets\n\nCertains métiers sont jugés difficiles à pourvoir : cuisiniers (75 % des projets), serveurs (64 %), agents d'entretien (62 %). C'est souvent là qu'un candidat motivé a sa chance.\n\nLes offres en cours sont sur La Rochelle Travail : un site gratuit, bénévole, sans publicité et sans inscription. Le lien est dans la bio → Offres.\n\nBonne année à toutes et tous ✨ Envoyez ce post à quelqu'un qui cherche du travail.\n\n#LaRochelle #EmploiLaRochelle #CharenteMaritime #Recrutement #OffreEmploi #Emploi #MétiersQuiRecrutent",
+ "textes_alternatifs": [
+  "Couverture : les métiers qui recrutent le plus autour de La Rochelle",
+  "Liste des cinq métiers avec le plus de projets de recrutement",
+  "Métiers jugés difficiles à pourvoir : cuisiniers, serveurs, agents d'entretien",
+  "Appel à consulter les offres sur le site et à partager le post"
+ ],
+ "images": [
+  {
+   "type": "couverture",
+   "classe": "marine",
+   "sur": "Métiers qui recrutent",
+   "titre": "Qui recrute le plus autour de *La Rochelle* ?",
+   "texte": "Les métiers en tête des projets de recrutement en 2026."
+  },
+  {
+   "type": "liste",
+   "sur": "Projets de recrutement 2026",
+   "titre": "Les cinq métiers les plus *demandés*.",
+   "elements": [
+    {
+     "jour": "N°",
+     "num": "1",
+     "titre": "Serveurs de cafés restaurants",
+     "detail": "1 043 projets · 84 % saisonniers"
+    },
+    {
+     "jour": "N°",
+     "num": "2",
+     "titre": "Aides de cuisine, restauration",
+     "detail": "662 projets · 80 % saisonniers"
+    },
+    {
+     "jour": "N°",
+     "num": "3",
+     "titre": "Agents d'entretien de locaux",
+     "detail": "625 projets de recrutement"
+    },
+    {
+     "jour": "N°",
+     "num": "4",
+     "titre": "Employés de libre service",
+     "detail": "576 projets · 68 % saisonniers"
+    },
+    {
+     "jour": "N°",
+     "num": "5",
+     "titre": "Employés de l'hôtellerie",
+     "detail": "558 projets · 85 % saisonniers"
+    }
+   ]
+  },
+  {
+   "type": "texte",
+   "sur": "Difficiles à pourvoir",
+   "titre": "Là où l'on cherche *vraiment* du monde.",
+   "paragraphes": [
+    "Selon les employeurs, trois projets sur quatre de cuisiniers sont difficiles à pourvoir (75 %). C'est aussi le cas de 64 % des serveurs et de 62 % des agents d'entretien."
+   ],
+   "encadre": {
+    "titre": "À retenir",
+    "texte": "Source : enquête Besoins en main-d'œuvre de France Travail, bassin de La Rochelle, 2026."
+   }
+  },
+  {
+   "type": "fin",
+   "classe": "rouille",
+   "sur": "Gratuit · sans inscription",
+   "titre": "Les offres sont sur le *site*.",
+   "texte": "Toutes les offres : lien en bio, rubrique Offres. Bonne année à toutes et tous.",
+   "appel": "Envoyez ce post à quelqu'un qui cherche du travail."
+  }
+ ]
+}
